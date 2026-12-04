@@ -27,3 +27,5 @@ Route::middleware(['auth', EnsureActiveUser::class])->group(function () {
 require __DIR__.'/menu-backend.php';
 
 require __DIR__.'/order-backend.php';
+
+require __DIR__.'/payment-backend.php';
