@@ -75,6 +75,40 @@ class OrderService
         });
     }
 
+    /** Recalculate from the saved price snapshots, never from current menu prices or client totals. */
+    public function calculate(Order $order): array
+    {
+        if (PHP_INT_SIZE < 8) {
+            throw new RuntimeException('Perhitungan nominal memerlukan PHP 64-bit.');
+        }
+
+        $items = $order->items;
+        if ($items->isEmpty()) {
+            throw ValidationException::withMessages(['order' => 'Pesanan tidak memiliki item.']);
+        }
+
+        $total = 0;
+        $subtotals = [];
+        foreach ($items as $item) {
+            $quantity = $item->quantity;
+            if ($quantity < 1 || $quantity > 65535) {
+                throw ValidationException::withMessages(['order' => 'Jumlah item pesanan tidak valid.']);
+            }
+            $price = $this->cents($item->unit_price);
+            if ($price > intdiv(self::MAX_CENTS, $quantity)) {
+                throw ValidationException::withMessages(['order' => 'Subtotal melebihi batas penyimpanan.']);
+            }
+            $subtotal = $price * $quantity;
+            if ($total > self::MAX_CENTS - $subtotal) {
+                throw ValidationException::withMessages(['order' => 'Total melebihi batas penyimpanan.']);
+            }
+            $total += $subtotal;
+            $subtotals[$item->id] = $this->decimal($subtotal);
+        }
+
+        return ['total' => $this->decimal($total), 'subtotals' => $subtotals];
+    }
+
     private function cents(string $value): int
     {
         if (! preg_match('/\A(\d{1,10})(?:\.(\d{1,2}))?\z/D', $value, $m)) {
