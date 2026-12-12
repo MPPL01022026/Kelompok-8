@@ -17,7 +17,7 @@
             <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-caramel-100 text-xl" aria-hidden="true">☕</span>
             <span class="leading-tight">
                 <strong class="block text-sm tracking-[0.12em]">MR. COFFEE</strong>
-                <small class="mt-0.5 block text-[10px] tracking-[0.12em] text-amber-200/70">POS &amp; ORDER DESK</small>
+                <small class="mt-0.5 block text-xs text-amber-200/70">Sistem kasir warung kopi</small>
             </span>
         </div>
 
@@ -25,7 +25,7 @@
             <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-caramel-600 text-sm font-bold text-white" aria-hidden="true">{{ mb_strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
             <span class="min-w-0 leading-tight">
                 <span class="block truncate text-sm font-semibold">{{ auth()->user()->name }}</span>
-                <span class="block text-xs capitalize text-amber-200/70">{{ auth()->user()->role }} · akun aktif</span>
+                <span class="block text-xs capitalize text-amber-200/70">{{ auth()->user()->role }}</span>
             </span>
         </div>
 
@@ -38,31 +38,22 @@
                     $tautan[] = ['route' => 'order.form', 'label' => 'Buat pesanan', 'ikon' => 'M12 5v14M5 12h14'];
                     $tautan[] = ['route' => 'menu.manage', 'label' => 'Kelola menu', 'ikon' => 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'];
                     $tautan[] = ['route' => 'payment.page', 'label' => 'Pembayaran', 'ikon' => 'M3 7h18v10H3zM3 10h18M7 15h4'];
+                    $tautan[] = ['route' => 'order.list', 'label' => 'Daftar pesanan', 'ikon' => 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01'];
                 }
-                $segera = ['Daftar pesanan', 'Riwayat', 'Laporan'];
             @endphp
             @foreach ($tautan as $item)
                 <a href="{{ route($item['route']) }}"
                    @if (request()->routeIs($item['route'])) aria-current="page" @endif
-                   class="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500 {{ request()->routeIs($item['route']) ? 'bg-espresso-700 text-white' : 'text-amber-100/80 hover:bg-white/5 hover:text-white' }}">
-                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $item['ikon'] }}"/></svg>
+                   class="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500 {{ request()->routeIs($item['route']) ? 'bg-espresso-700 text-white shadow-[inset_3px_0_0_#c58b52]' : 'text-amber-100/80 hover:bg-white/5 hover:text-white' }}">
                     {{ $item['label'] }}
                 </a>
             @endforeach
-            @foreach ($segera as $label)
-                <span class="hidden shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-amber-100/35 lg:flex" aria-disabled="true">
-                    <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/></svg>
-                    {{ $label }}
-                    <span class="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-100/60">SEGERA</span>
-                </span>
-            @endforeach
         </nav>
 
-        <form method="POST" action="{{ route('logout') }}" class="px-5 pb-5 lg:pt-4">
+        <form id="logout-form" method="POST" action="{{ route('logout') }}" class="px-5 pb-5 lg:pt-4">
             @csrf
             <button type="submit" class="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-white/15 px-4 text-sm font-semibold text-amber-50 transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500">
                 Keluar
-                <span aria-hidden="true">↗</span>
             </button>
         </form>
     </aside>

@@ -1,3 +1,5 @@
+import { confirmDialog } from './confirm-dialog';
+
 const app = document.getElementById('order-app');
 
 if (app) {
@@ -79,7 +81,7 @@ if (app) {
             const price = menu ? priceInCents(menu.price) : null;
             const valid = price !== null && Number.isInteger(qty) && qty >= 1 && qty <= 65535;
             const subtotal = valid ? price * BigInt(qty) : null;
-            row.querySelector('.item-price').textContent = `Harga satuan: ${price === null ? '—' : rupiah(price)}`;
+            row.querySelector('.item-price').textContent = `Harga satuan: ${price === null ? 'belum dipilih' : rupiah(price)}`;
             row.querySelector('.item-subtotal').textContent = subtotal === null ? '—' : rupiah(subtotal);
             if (subtotal === null) complete = false;
             else sum += subtotal;
@@ -193,8 +195,12 @@ if (app) {
         if (takeaway) table.value = '';
     });
     retryLoad.addEventListener('click', () => { notice.classList.add('hidden'); loadData(); });
-    newOrder.addEventListener('click', () => {
-        if (uncertain && !window.confirm('Pastikan pesanan sebelumnya belum tersimpan sebelum membuat pesanan baru. Lanjutkan?')) return;
+    newOrder.addEventListener('click', async () => {
+        if (uncertain && !await confirmDialog({
+            title: 'Buat pesanan baru?',
+            message: 'Pastikan pesanan sebelumnya belum tersimpan sebelum membuat pesanan baru.',
+            confirmLabel: 'Ya, lanjutkan',
+        })) return;
         uncertain = false;
         newOrder.classList.add('hidden');
         success.classList.add('hidden');

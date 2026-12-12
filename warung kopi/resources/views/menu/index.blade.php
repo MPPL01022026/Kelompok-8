@@ -1,12 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Kelola menu — MR. COFFEE')
+@section('title', 'Kelola menu · MR. COFFEE')
 
 @section('content')
 <div id="menu-app" data-api-url="{{ route('menus.index') }}" class="space-y-8">
     <div>
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-caramel-700">Operasional / Menu</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Kelola menu</h1>
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Kelola menu</h1>
         <p class="mt-2 max-w-2xl text-cocoa">Atur nama, kategori, dan harga menu yang tersedia untuk kasir.</p>
     </div>
     <noscript><p role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900">Aktifkan JavaScript untuk mengelola menu.</p></noscript>
@@ -15,7 +14,6 @@
         <section aria-labelledby="list-title" class="min-w-0 rounded-2xl border border-latte-200 bg-paper shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-latte-200 px-5 py-5">
                 <div><h2 id="list-title" class="text-xl font-bold text-espresso-800">Daftar menu</h2><p id="menu-count" class="mt-1 text-sm text-cocoa">Memuat data…</p></div>
-                <button id="menu-reload" type="button" class="min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">Muat ulang</button>
             </div>
             <div id="menu-loading" class="px-5 py-8 text-cocoa">Memuat menu…</div>
             <p id="menu-empty" class="hidden px-5 py-8 text-cocoa">Belum ada menu. Tambahkan menu melalui formulir.</p>
