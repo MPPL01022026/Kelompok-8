@@ -1,5 +1,7 @@
+import { confirmDialog } from './confirm-dialog';
 import './order-create';
 import './payment';
+import './order-list';
 
 const app = document.getElementById('menu-app');
 
@@ -71,7 +73,6 @@ if (app) {
         busy = value;
         save.disabled = value || form.elements.category_id.options.length <= 1;
         cancel.disabled = value;
-        document.getElementById('menu-reload').disabled = value;
         list.querySelectorAll('button').forEach((button) => { button.disabled = value; });
     }
 
@@ -101,13 +102,13 @@ if (app) {
             detail.textContent = `${menu.category_name} · ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(menu.price))}`;
             const badge = document.createElement('span');
             badge.className = menu.is_available
-                ? 'mt-2 inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800'
+                ? 'mt-2 inline-block text-xs font-semibold text-emerald-700'
                 : 'mt-2 inline-block rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800';
             badge.textContent = menu.is_available ? 'Tersedia' : 'Habis';
             info.append(name, detail, badge);
             const actions = document.createElement('div');
             actions.className = 'flex gap-2';
-            const buttonStyle = 'min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500 disabled:opacity-50';
+            const buttonStyle = 'min-h-9 rounded-md px-3 text-sm font-medium text-cocoa transition hover:bg-cream hover:text-espresso-800 focus-visible:outline-2 focus-visible:outline-caramel-500 disabled:opacity-50';
             const edit = actionButton('Ubah', buttonStyle, () => {
                 if (busy) return;
                 editingId = menu.id;
@@ -121,8 +122,14 @@ if (app) {
                 form.elements.name.focus();
             });
             edit.setAttribute('aria-label', `Ubah ${menu.name}`);
-            const remove = actionButton('Hapus', buttonStyle + ' text-red-700 hover:bg-red-50', async () => {
-                if (busy || !window.confirm(`Hapus menu “${menu.name}”? Menu akan disembunyikan dari daftar.`)) return;
+            const remove = actionButton('Hapus', buttonStyle + ' text-red-700/70 hover:bg-red-50 hover:text-red-700', async () => {
+                if (busy) return;
+                if (!await confirmDialog({
+                    title: 'Hapus menu?',
+                    message: `Menu “${menu.name}” akan dihapus dan disembunyikan dari daftar.`,
+                    confirmLabel: 'Ya, hapus',
+                    danger: true,
+                })) return;
                 setBusy(true);
                 try {
                     const result = await request(`${api}/${encodeURIComponent(menu.id)}`, { method: 'DELETE' });
@@ -195,12 +202,26 @@ if (app) {
         } finally { setBusy(false); }
     });
     cancel.addEventListener('click', resetForm);
-    document.getElementById('menu-reload').addEventListener('click', async () => {
-        if (busy) return;
-        setBusy(true);
-        notice.classList.add('hidden');
-        await loadMenus();
-        setBusy(false);
-    });
+    // Segarkan otomatis tiap 15 detik, kecuali saat sibuk atau tab tidak aktif.
+    setInterval(() => {
+        if (!busy && !document.hidden) loadMenus();
+    }, 15000);
     loadMenus();
+}
+
+// Konfirmasi sebelum keluar, memakai dialog bergaya aplikasi.
+const logoutForm = document.getElementById('logout-form');
+if (logoutForm) {
+    logoutForm.addEventListener('submit', async (event) => {
+        if (logoutForm.dataset.confirmed) return;
+        event.preventDefault();
+        if (await confirmDialog({
+            title: 'Keluar dari aplikasi?',
+            message: 'Kamu harus masuk lagi untuk melanjutkan pekerjaan kasir.',
+            confirmLabel: 'Ya, keluar',
+        })) {
+            logoutForm.dataset.confirmed = '1';
+            logoutForm.submit();
+        }
+    });
 }

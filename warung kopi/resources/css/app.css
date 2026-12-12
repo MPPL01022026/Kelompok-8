@@ -29,3 +29,40 @@
 body {
     font-variant-numeric: tabular-nums;
 }
+
+/* Sentuhan akhir: terasa dibuat untuk warung ini, bukan template generik. */
+body {
+    background-image: radial-gradient(1200px 500px at 80% -10%, rgba(197, 139, 82, 0.08), transparent 60%);
+    background-attachment: fixed;
+}
+
+h1, h2 {
+    letter-spacing: -0.02em;
+}
+
+::selection {
+    background: #c58b52;
+    color: #fffdfb;
+}
+
+button:not(:disabled) {
+    cursor: pointer;
+}
+
+button:not(:disabled):active {
+    transform: translateY(1px);
+}
+
+input, select, textarea {
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+input:focus, select:focus, textarea:focus {
+    box-shadow: 0 0 0 3px rgba(197, 139, 82, 0.25);
+}
+
+/* Antislop audit 001: karakter tipografi dan permukaan datar. */
+main h1 { font-family: Georgia, 'Times New Roman', serif; font-weight: 600; letter-spacing: -0.01em; }
+main h1::after { content: ""; display: block; width: 44px; height: 3px; margin-top: 10px; border-radius: 2px; background: #c58b52; }
+main .text-espresso-800, main td, main .font-bold { font-variant-numeric: tabular-nums; }
+main section, main article { box-shadow: none !important; }

@@ -8,7 +8,9 @@ use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class OrderController extends Controller
 {
@@ -37,7 +39,7 @@ class OrderController extends Controller
         return response()->json(['message' => 'Pesanan berhasil dicatat.', 'data' => $order], 201);
     }
 
-    /** MSP-29: daftar pesanan yang masih bisa dibayar, untuk pemilih di halaman pembayaran. */
+    /** Daftar pesanan yang masih bisa dibayar, untuk pemilih di halaman pembayaran. */
     public function unpaid(): JsonResponse
     {
         $orders = Order::query()
@@ -51,5 +53,68 @@ class OrderController extends Controller
             ->get(['id', 'order_number', 'dining_table_id', 'order_type', 'status', 'payment_status', 'total_amount', 'ordered_at']);
 
         return response()->json(['data' => $orders]);
+    }
+
+    /** MSP-30: daftar pesanan untuk halaman pantau status, dapat difilter per status. */
+    public function index(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['nullable', Rule::in(['menunggu', 'diproses', 'selesai', 'dibatalkan'])],
+        ]);
+
+        $orders = Order::query()
+            ->with(['diningTable:id,number', 'items.menu:id,name', 'creator:id,name'])
+            ->when($data['status'] ?? null, fn ($query, $status) => $query->where('status', $status))
+            ->latest('ordered_at')
+            ->latest('id')
+            ->limit(100)
+            ->get();
+
+        return response()->json(['data' => $orders]);
+    }
+
+    /**
+     * MSP-30: ubah status proses pesanan.
+     * Transisi sah: menunggu -> diproses -> selesai, dan menunggu/diproses -> dibatalkan.
+     * Pesanan yang sudah lunas tidak dapat dibatalkan.
+     */
+    public function updateStatus(Request $request, Order $order): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', Rule::in(['menunggu', 'diproses', 'selesai', 'dibatalkan'])],
+        ]);
+
+        $order = DB::transaction(function () use ($order, $data) {
+            $order = Order::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
+            $tujuan = $data['status'];
+            $sah = [
+                'menunggu' => ['diproses', 'dibatalkan'],
+                'diproses' => ['selesai', 'dibatalkan'],
+                'selesai' => [],
+                'dibatalkan' => [],
+            ];
+
+            if (! in_array($tujuan, $sah[$order->status] ?? [], true)) {
+                throw ValidationException::withMessages([
+                    'status' => "Pesanan berstatus {$order->status} tidak dapat diubah menjadi {$tujuan}.",
+                ]);
+            }
+            if ($tujuan === 'dibatalkan' && $order->payment_status === 'lunas') {
+                throw ValidationException::withMessages([
+                    'status' => 'Pesanan yang sudah lunas tidak dapat dibatalkan.',
+                ]);
+            }
+
+            $order->update(['status' => $tujuan]);
+
+            return $order;
+        });
+
+        $order->load(['diningTable:id,number', 'items.menu:id,name', 'creator:id,name']);
+
+        return response()->json([
+            'message' => "Status pesanan {$order->order_number} diubah menjadi {$order->status}.",
+            'data' => $order,
+        ]);
     }
 }

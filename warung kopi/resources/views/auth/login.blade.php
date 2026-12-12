@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Masuk — MR. COFFEE</title>
+    <title>Masuk · MR. COFFEE</title>
     <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
 </head>
 <body>
@@ -12,22 +12,13 @@
     <section class="story-panel" aria-label="Tentang sistem MR. COFFEE">
         <div class="brand brand-light">
             <span class="brand-mark" aria-hidden="true">☕</span>
-            <span><strong>MR. COFFEE</strong><small>POS &amp; ORDER DESK</small></span>
+            <span><strong>MR. COFFEE</strong><small>Sistem kasir warung kopi</small></span>
         </div>
         <div class="coffee-art" aria-hidden="true"><div class="steam">﹏</div><div class="cup"><span></span></div><div class="saucer"></div></div>
-        <div class="story-copy">
-            <span class="eyebrow eyebrow-light"><span class="dot"></span> SISTEM INTERNAL</span>
-            <h1>Pesanan tertata,<br>pelayanan lebih bermakna.</h1>
-            <p>Kelola pesanan warung kopi dengan lebih rapi, dari meja hingga kasir.</p>
-        </div>
-        <p class="panel-foot">Dibuat untuk operasional tim MR. COFFEE.</p>
     </section>
     <section class="form-panel" aria-labelledby="login-title">
-        <div class="form-top"><span class="eyebrow"><span aria-hidden="true">◈</span> PORTAL KARYAWAN</span><span class="secure-label">AKSES TERBATAS</span></div>
         <div class="form-heading">
-            <p class="overline">SELAMAT DATANG KEMBALI</p>
-            <h2 id="login-title">Masuk ke sistem<span>.</span></h2>
-            <p>Gunakan akun yang diberikan pengelola untuk melanjutkan.</p>
+            <h2 id="login-title">Masuk</h2>
         </div>
         @if (session('status'))
             <div class="notice notice-success" role="status">{{ session('status') }}</div>
@@ -41,7 +32,7 @@
         <form method="POST" action="{{ route('login.store') }}">
             @csrf
             <div class="field">
-                <label for="username">Username <span>ID KARYAWAN</span></label>
+                <label for="username">Username</label>
                 <input id="username" name="username" type="text" value="{{ old('username') }}" autocomplete="username" maxlength="50" placeholder="Masukkan username" required autofocus @error('username') aria-invalid="true" @enderror>
             </div>
             <div class="field">
@@ -51,10 +42,9 @@
                     <button class="reveal" type="button" id="toggle-password" aria-controls="password" aria-pressed="false">Tampilkan</button>
                 </div>
             </div>
-            <button class="submit" type="submit">Masuk ke sistem <span aria-hidden="true">→</span></button>
+            <button class="submit" type="submit">Masuk</button>
         </form>
-        <div class="access-note"><span class="note-icon" aria-hidden="true">i</span><p><strong>Akses khusus karyawan.</strong> Akun disediakan oleh pengelola. Hubungi pengelola jika mengalami kendala masuk.</p></div>
-        <div class="form-footer"><span>MR. COFFEE · SISTEM PESANAN</span><span>Dibuat untuk tim</span></div>
+        <div class="access-note"><p>Akun disediakan pengelola. Hubungi pengelola jika tidak bisa masuk.</p></div>
     </section>
 </main>
 <script>

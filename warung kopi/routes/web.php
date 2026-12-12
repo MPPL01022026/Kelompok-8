@@ -20,6 +20,7 @@ Route::middleware(['auth', EnsureActiveUser::class])->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::view('/pesanan/buat', 'order.create')->middleware(EnsureCashier::class)->name('order.form');
     Route::view('/pembayaran', 'payment.index')->middleware(EnsureCashier::class)->name('payment.page');
+    Route::view('/pesanan', 'order.index')->middleware(EnsureCashier::class)->name('order.list');
     Route::get('/menu', fn () => view('menu.index', [
         'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
     ]))->middleware(EnsureCashier::class)->name('menu.manage');

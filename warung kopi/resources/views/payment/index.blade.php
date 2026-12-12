@@ -1,13 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Pembayaran — MR. COFFEE')
+@section('title', 'Pembayaran · MR. COFFEE')
 
 @section('content')
 <div id="payment-app" data-unpaid-url="{{ route('orders.unpaid') }}" class="space-y-8">
     <div>
-        <p class="text-xs font-bold uppercase tracking-[0.16em] text-caramel-700">Operasional / Pembayaran</p>
-        <h1 class="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Pembayaran</h1>
-        <p class="mt-2 max-w-2xl text-cocoa">Pilih pesanan yang belum dibayar, terima uang tunai, lalu cetak struknya.</p>
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Pembayaran</h1>
+        <p class="mt-2 max-w-2xl text-cocoa">Pesanan yang belum lunas ada di sini. Terima uangnya, kembalian dihitung otomatis.</p>
     </div>
     <noscript><p role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900">Aktifkan JavaScript untuk memproses pembayaran.</p></noscript>
     <div id="payment-notice" role="status" aria-live="polite" class="hidden rounded-lg border p-4 text-sm"></div>
@@ -19,7 +18,6 @@
                     <h2 id="unpaid-title" class="text-xl font-bold text-espresso-800">Pesanan belum dibayar</h2>
                     <p id="unpaid-count" class="mt-1 text-sm text-cocoa">Memuat data…</p>
                 </div>
-                <button id="unpaid-reload" type="button" class="min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">Muat ulang</button>
             </div>
             <div id="unpaid-loading" class="px-5 py-8 text-cocoa">Memuat pesanan…</div>
             <p id="unpaid-empty" class="hidden px-5 py-10 text-center text-cocoa">Tidak ada pesanan yang menunggu pembayaran. Semua sudah lunas.</p>
@@ -29,7 +27,7 @@
         <section aria-labelledby="pay-title" class="rounded-2xl border border-latte-200 bg-paper p-5 shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
             <h2 id="pay-title" class="text-xl font-bold text-espresso-800">Detail pembayaran</h2>
 
-            <p id="pay-placeholder" class="mt-4 rounded-xl bg-cream px-4 py-6 text-center text-sm text-cocoa">Pilih pesanan di sebelah kiri untuk melihat rinciannya di sini.</p>
+            <p id="pay-placeholder" class="mt-4 py-10 text-center text-sm text-cocoa">Belum ada pesanan dipilih.</p>
 
             <div id="pay-detail" class="hidden">
                 <div class="mt-4 flex items-start justify-between gap-3">

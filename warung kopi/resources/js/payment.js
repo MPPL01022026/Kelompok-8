@@ -1,5 +1,5 @@
-// MSP-29: halaman pembayaran kasir.
-// Memakai endpoint backend MSP-28: preview, proses, dan struk per pesanan.
+// Halaman pembayaran kasir.
+// Memakai endpoint backend pembayaran: preview, proses, dan struk per pesanan.
 const app = document.getElementById('payment-app');
 
 if (app) {
@@ -59,10 +59,8 @@ if (app) {
         return data;
     }
 
-    function statusBadge(status) {
-        const warna = { menunggu: 'bg-amber-100 text-amber-800', diproses: 'bg-sky-100 text-sky-800', selesai: 'bg-emerald-100 text-emerald-800' };
-        return warna[status] || 'bg-stone-100 text-stone-700';
-    }
+    // Semua pesanan di halaman ini belum lunas, jadi badge-nya selalu sama.
+    const badgeBelumDibayar = 'rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800';
 
     function renderList() {
         list.replaceChildren();
@@ -92,8 +90,8 @@ if (app) {
             info.append(nomor, meta);
 
             const badge = document.createElement('span');
-            badge.className = `rounded-full px-2.5 py-1 text-xs font-bold capitalize ${statusBadge(order.status)}`;
-            badge.textContent = order.status;
+            badge.className = badgeBelumDibayar;
+            badge.textContent = 'Belum dibayar';
 
             const total = document.createElement('span');
             total.className = 'w-28 text-right font-bold text-espresso-800';
@@ -109,6 +107,8 @@ if (app) {
     async function loadUnpaid() {
         loading.classList.remove('hidden');
         empty.classList.add('hidden');
+        list.replaceChildren();
+        count.textContent = 'Memuat…';
         try {
             const result = await request(unpaidUrl);
             if (!Array.isArray(result.data)) throw new Error('Data pesanan tidak dapat dibaca. Coba muat ulang.');
@@ -146,8 +146,8 @@ if (app) {
             document.getElementById('pay-order-meta').textContent =
                 `${selected.dining_table ? `Meja ${selected.dining_table.number}` : 'Tanpa meja'} · ${selected.order_type === 'take_away' ? 'Bawa pulang' : 'Makan di tempat'}`;
             const badge = document.getElementById('pay-order-status');
-            badge.textContent = selected.status;
-            badge.className = `rounded-full px-2.5 py-1 text-xs font-bold capitalize ${statusBadge(selected.status)}`;
+            badge.textContent = 'Belum dibayar';
+            badge.className = badgeBelumDibayar;
 
             const itemsEl = document.getElementById('pay-items');
             itemsEl.replaceChildren();
@@ -245,7 +245,11 @@ if (app) {
             amountInput.focus();
         });
     });
-    document.getElementById('unpaid-reload').addEventListener('click', loadUnpaid);
+    // Segarkan otomatis tiap 15 detik, kecuali tab tidak aktif atau
+    // kasir sedang mengisi pembayaran pesanan terpilih.
+    setInterval(() => {
+        if (!document.hidden && !selected) loadUnpaid();
+    }, 15000);
     document.getElementById('receipt-print').addEventListener('click', () => window.print());
     document.getElementById('receipt-next').addEventListener('click', () => {
         receiptBox.classList.add('hidden');

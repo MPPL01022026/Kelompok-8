@@ -7,7 +7,6 @@ use App\Models\Menu;
 use App\Models\Order;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
@@ -59,7 +58,7 @@ class OrderService
             }
 
             $order = Order::create([
-                'order_number' => 'ORD-'.Str::upper(Str::random(16)),
+                'order_number' => $this->nextOrderNumber(),
                 'dining_table_id' => $data['dining_table_id'] ?? null,
                 'created_by' => $user->getKey(),
                 'order_type' => $data['order_type'] ?? 'dine_in',
@@ -73,6 +72,24 @@ class OrderService
 
             return $order->load(['items.menu', 'diningTable']);
         });
+    }
+
+    /**
+     * Nomor pesanan yang bisa disebut kasir: ORD-YYYYMMDD-NNN, urut per hari.
+     * Dipanggil di dalam transaksi; baris hari ini dikunci agar dua pesanan
+     * bersamaan tidak mengambil nomor yang sama (kolomnya juga unik).
+     */
+    private function nextOrderNumber(): string
+    {
+        $prefix = 'ORD-'.now()->format('Ymd').'-';
+        $terbesar = Order::query()
+            ->where('order_number', 'like', $prefix.'%')
+            ->lockForUpdate()
+            ->pluck('order_number')
+            ->map(fn (string $nomor) => (int) substr($nomor, strlen($prefix)))
+            ->max() ?? 0;
+
+        return $prefix.str_pad((string) ($terbesar + 1), 3, '0', STR_PAD_LEFT);
     }
 
     /** Recalculate from the saved price snapshots, never from current menu prices or client totals. */
