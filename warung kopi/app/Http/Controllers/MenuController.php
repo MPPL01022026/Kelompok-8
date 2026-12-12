@@ -52,6 +52,7 @@ class MenuController extends Controller
             'name' => ['required', 'string', 'max:100'],
             'category_id' => ['required', 'integer', 'min:1', Rule::exists('categories', 'id')],
             'price' => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'max:9999999999.99'],
+            'is_available' => ['sometimes', 'boolean'],
         ]);
     }
 }

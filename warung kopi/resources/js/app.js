@@ -1,4 +1,5 @@
 import './order-create';
+import './payment';
 
 const app = document.getElementById('menu-app');
 
@@ -22,8 +23,8 @@ if (app) {
     function showNotice(message, error = false) {
         notice.textContent = message;
         notice.className = error
-            ? 'rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100'
-            : 'rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100';
+            ? 'rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900'
+            : 'rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900';
         notice.setAttribute('role', error ? 'alert' : 'status');
     }
 
@@ -96,12 +97,17 @@ if (app) {
             name.className = 'font-semibold';
             name.textContent = menu.name;
             const detail = document.createElement('p');
-            detail.className = 'mt-1 text-sm text-stone-600 dark:text-stone-400';
-            detail.textContent = `${menu.category_name} · ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(menu.price))}${menu.is_available ? '' : ' · Tidak tersedia'}`;
-            info.append(name, detail);
+            detail.className = 'mt-1 text-sm text-cocoa';
+            detail.textContent = `${menu.category_name} · ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(menu.price))}`;
+            const badge = document.createElement('span');
+            badge.className = menu.is_available
+                ? 'mt-2 inline-block rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-800'
+                : 'mt-2 inline-block rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800';
+            badge.textContent = menu.is_available ? 'Tersedia' : 'Habis';
+            info.append(name, detail, badge);
             const actions = document.createElement('div');
             actions.className = 'flex gap-2';
-            const buttonStyle = 'min-h-11 rounded-lg border border-stone-300 px-4 text-sm font-semibold hover:bg-stone-100 focus-visible:outline-2 dark:border-stone-600 dark:hover:bg-stone-800 disabled:opacity-50';
+            const buttonStyle = 'min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500 disabled:opacity-50';
             const edit = actionButton('Ubah', buttonStyle, () => {
                 if (busy) return;
                 editingId = menu.id;
@@ -115,7 +121,7 @@ if (app) {
                 form.elements.name.focus();
             });
             edit.setAttribute('aria-label', `Ubah ${menu.name}`);
-            const remove = actionButton('Hapus', buttonStyle + ' text-red-700 dark:text-red-300', async () => {
+            const remove = actionButton('Hapus', buttonStyle + ' text-red-700 hover:bg-red-50', async () => {
                 if (busy || !window.confirm(`Hapus menu “${menu.name}”? Menu akan disembunyikan dari daftar.`)) return;
                 setBusy(true);
                 try {
@@ -127,7 +133,21 @@ if (app) {
                 finally { setBusy(false); }
             });
             remove.setAttribute('aria-label', `Hapus ${menu.name}`);
-            actions.append(edit, remove);
+            const toggle = actionButton(menu.is_available ? 'Tandai habis' : 'Tandai tersedia', buttonStyle, async () => {
+                if (busy) return;
+                setBusy(true);
+                try {
+                    const result = await request(`${api}/${encodeURIComponent(menu.id)}`, {
+                        method: 'PUT',
+                        body: JSON.stringify({ name: menu.name, category_id: menu.category_id, price: menu.price, is_available: !menu.is_available }),
+                    });
+                    showNotice(result.message || 'Menu berhasil diperbarui.');
+                    await loadMenus();
+                } catch (error) { showNotice(error.message || 'Tidak dapat menghubungi server.', true); }
+                finally { setBusy(false); }
+            });
+            toggle.setAttribute('aria-label', `${menu.is_available ? 'Tandai habis' : 'Tandai tersedia'} ${menu.name}`);
+            actions.append(toggle, edit, remove);
             item.append(info, actions);
             list.append(item);
         });

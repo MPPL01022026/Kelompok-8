@@ -45,14 +45,14 @@ final class MSP21MenuDatabaseTest extends TestCase
     {
         $this->seed(MenuSeeder::class);
         $this->assertSame(4, Category::count());
-        $this->assertSame(5, Menu::count());
-        $edited = Menu::where('name', 'Kopi Hitam Contoh')->firstOrFail();
+        $this->assertSame(10, Menu::count());
+        $edited = Menu::where('name', 'Kopi Hitam')->firstOrFail();
         $edited->update(['price' => '12345.00']);
-        $deleted = Menu::where('name', 'Kopi Susu Contoh')->firstOrFail();
+        $deleted = Menu::where('name', 'Kopi Susu')->firstOrFail();
         $deleted->delete();
         $this->seed(MenuSeeder::class);
         $this->assertSame(4, Category::count());
-        $this->assertSame(5, Menu::withTrashed()->count());
+        $this->assertSame(10, Menu::withTrashed()->count());
         $this->assertSame('12345.00', $edited->fresh()->price);
         $this->assertTrue(Menu::withTrashed()->findOrFail($deleted->id)->trashed());
     }

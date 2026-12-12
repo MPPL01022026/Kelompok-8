@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Middleware\EnsureActiveUser;
 use App\Http\Middleware\EnsureCashier;
 use App\Models\Category;
@@ -15,10 +16,10 @@ Route::middleware('guest')->group(function () {
 
 // Tambahkan route fitur internal ke grup ini agar membutuhkan akun aktif.
 Route::middleware(['auth', EnsureActiveUser::class])->group(function () {
-    // Halaman sementara sampai dashboard fitur Irma/Rizqi siap diintegrasikan.
-    Route::view('/dashboard', 'dashboard')->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::view('/pesanan/buat', 'order.create')->middleware(EnsureCashier::class)->name('order.form');
+    Route::view('/pembayaran', 'payment.index')->middleware(EnsureCashier::class)->name('payment.page');
     Route::get('/menu', fn () => view('menu.index', [
         'categories' => Category::query()->orderBy('name')->get(['id', 'name']),
     ]))->middleware(EnsureCashier::class)->name('menu.manage');
