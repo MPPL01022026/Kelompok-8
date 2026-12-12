@@ -13,6 +13,13 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // Dashboard memakai layout bersama dengan @vite, sama seperti halaman menu/pesanan.
+        $this->withoutVite();
+    }
+
     public function test_guest_can_view_login_form_with_csrf_token(): void
     {
         $this->get('/login')->assertOk()->assertSee('name="_token"', false)

@@ -81,7 +81,7 @@ final class MSP24MSP25OrderTest extends TestCase
     {
         $this->coffee->update(['price' => '0.10']);
         $this->tea->update(['price' => '0.20']);
-        $this->actingAs($this->cashier())->postJson('/internal-api/orders', ['items' => [
+        $this->actingAs($this->cashier())->postJson('/internal-api/orders', ['order_type' => 'take_away', 'items' => [
             ['menu_id' => $this->coffee->id, 'quantity' => 3], ['menu_id' => $this->tea->id, 'quantity' => 1],
         ]])->assertCreated()->assertJsonPath('data.total_amount', '0.50');
     }
@@ -127,17 +127,17 @@ final class MSP24MSP25OrderTest extends TestCase
         $this->actingAs($this->cashier());
         foreach ([999999, $this->tea->id] as $id) {
             $this->tea->update(['is_available' => false]);
-            $payload = ['items' => [['menu_id' => $this->coffee->id, 'quantity' => 1], ['menu_id' => $id, 'quantity' => 1]]];
+            $payload = ['order_type' => 'take_away', 'items' => [['menu_id' => $this->coffee->id, 'quantity' => 1], ['menu_id' => $id, 'quantity' => 1]]];
             $this->postJson('/internal-api/orders', $payload)->assertUnprocessable()->assertJsonValidationErrors('items.1.menu_id');
         }
         $this->tea->delete();
-        $this->postJson('/internal-api/orders', ['items' => [['menu_id' => $this->tea->id, 'quantity' => 1]]])
+        $this->postJson('/internal-api/orders', ['order_type' => 'take_away', 'items' => [['menu_id' => $this->tea->id, 'quantity' => 1]]])
             ->assertUnprocessable()->assertJsonValidationErrors('items.0.menu_id');
         $this->assertSame(0, DB::table('orders')->count());
         $this->assertSame(0, DB::table('order_items')->count());
     }
 
-    public function test_missing_or_inactive_table_is_rejected_and_null_table_is_allowed(): void
+    public function test_missing_or_inactive_table_is_rejected_and_take_away_needs_no_table(): void
     {
         $this->actingAs($this->cashier());
         $this->table->update(['is_active' => false]);

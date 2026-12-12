@@ -23,8 +23,8 @@ if (app) {
     function showNotice(message, error = false) {
         notice.textContent = message;
         notice.className = error
-            ? 'rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100'
-            : 'rounded-lg border border-green-300 bg-green-50 p-4 text-sm text-green-900 dark:border-green-800 dark:bg-green-950 dark:text-green-100';
+            ? 'rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900'
+            : 'rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900';
         notice.setAttribute('role', error ? 'alert' : 'status');
     }
 
@@ -80,7 +80,7 @@ if (app) {
             const valid = price !== null && Number.isInteger(qty) && qty >= 1 && qty <= 65535;
             const subtotal = valid ? price * BigInt(qty) : null;
             row.querySelector('.item-price').textContent = `Harga satuan: ${price === null ? '—' : rupiah(price)}`;
-            row.querySelector('.item-subtotal').textContent = `Perkiraan subtotal: ${subtotal === null ? '—' : rupiah(subtotal)}`;
+            row.querySelector('.item-subtotal').textContent = subtotal === null ? '—' : rupiah(subtotal);
             if (subtotal === null) complete = false;
             else sum += subtotal;
         }
@@ -89,7 +89,7 @@ if (app) {
 
     function renumber() {
         [...items.children].forEach((row, index) => {
-            row.querySelector('.item-heading').textContent = `Item ${index + 1}`;
+            row.querySelector('.item-heading').textContent = `${index + 1}.`;
             row.querySelector('.item-remove').setAttribute('aria-label', `Hapus item ${index + 1}`);
         });
         add.disabled = menus.length === 0 || items.children.length >= 100;
@@ -168,9 +168,12 @@ if (app) {
             const result = await request(app.dataset.createUrl);
             if (!Array.isArray(result.data?.menus) || !Array.isArray(result.data?.dining_tables)) throw new Error('Data menu atau meja tidak dapat dibaca.');
             menus = result.data.menus;
-            table.replaceChildren(new Option('Tanpa meja', ''));
+            const placeholderMeja = new Option('Pilih meja', '');
+            placeholderMeja.disabled = true;
+            placeholderMeja.selected = true;
+            table.replaceChildren(placeholderMeja);
             result.data.dining_tables.forEach((entry) => table.add(new Option(`Meja ${entry.number}`, String(entry.id))));
-            document.getElementById('table-help').textContent = result.data.dining_tables.length ? 'Pilih meja yang tersedia, jika diperlukan.' : 'Belum ada meja aktif. Pesanan tetap dapat disimpan tanpa meja.';
+            document.getElementById('table-help').textContent = result.data.dining_tables.length ? 'Wajib dipilih untuk makan di tempat.' : 'Belum ada meja aktif. Tambahkan meja terlebih dahulu untuk pesanan makan di tempat.';
             document.getElementById('order-empty-menus').classList.toggle('hidden', menus.length !== 0);
             items.replaceChildren();
             if (menus.length) addItem();

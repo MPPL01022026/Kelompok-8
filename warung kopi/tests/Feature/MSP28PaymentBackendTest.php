@@ -32,7 +32,7 @@ final class MSP28PaymentBackendTest extends TestCase
 
     private function order(): Order
     {
-        $id = $this->actingAs($this->cashier)->postJson('/internal-api/orders', ['items' => [
+        $id = $this->actingAs($this->cashier)->postJson('/internal-api/orders', ['order_type' => 'take_away', 'items' => [
             ['menu_id' => $this->coffee->id, 'quantity' => 2],
             ['menu_id' => $this->tea->id, 'quantity' => 3],
         ]])->assertCreated()->json('data.id');
@@ -69,7 +69,7 @@ final class MSP28PaymentBackendTest extends TestCase
     {
         $this->coffee->update(['price' => '0.10']);
         $this->tea->update(['price' => '0.20']);
-        $id = $this->actingAs($this->cashier)->postJson('/internal-api/orders', ['items' => [
+        $id = $this->actingAs($this->cashier)->postJson('/internal-api/orders', ['order_type' => 'take_away', 'items' => [
             ['menu_id' => $this->coffee->id, 'quantity' => 3], ['menu_id' => $this->tea->id, 'quantity' => 1],
         ]])->assertCreated()->json('data.id');
         $this->postJson("/internal-api/orders/$id/payment", ['amount_received' => '0.50'])

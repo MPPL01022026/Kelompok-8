@@ -8,5 +8,6 @@ use Illuminate\Support\Facades\Route;
 // Session authentication and CSRF protection are supplied by web.php.
 Route::middleware(['auth', EnsureActiveUser::class, EnsureCashier::class])->prefix('internal-api/orders')->name('orders.')->group(function () {
     Route::get('/create', [OrderController::class, 'create'])->name('create');
+    Route::get('/unpaid', [OrderController::class, 'unpaid'])->name('unpaid');
     Route::post('/', [OrderController::class, 'store'])->name('store');
 });

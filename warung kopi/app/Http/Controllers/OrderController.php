@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\DiningTable;
 use App\Models\Menu;
+use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -23,7 +24,8 @@ class OrderController extends Controller
     {
         $data = $request->validate([
             'order_type' => ['nullable', Rule::in(['dine_in', 'take_away'])],
-            'dining_table_id' => ['nullable', 'integer', 'min:1'],
+            // Makan di tempat wajib memilih meja; bawa pulang tanpa meja.
+            'dining_table_id' => ['required_unless:order_type,take_away', 'nullable', 'integer', 'min:1'],
             'notes' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'list', 'min:1', 'max:100'],
             'items.*.menu_id' => ['required', 'integer', 'min:1'],
@@ -33,5 +35,21 @@ class OrderController extends Controller
         $order = $orders->create($data, $request->user());
 
         return response()->json(['message' => 'Pesanan berhasil dicatat.', 'data' => $order], 201);
+    }
+
+    /** MSP-29: daftar pesanan yang masih bisa dibayar, untuk pemilih di halaman pembayaran. */
+    public function unpaid(): JsonResponse
+    {
+        $orders = Order::query()
+            ->with('diningTable:id,number')
+            ->withCount('items')
+            ->where('payment_status', '!=', 'lunas')
+            ->where('status', '!=', 'dibatalkan')
+            ->latest('ordered_at')
+            ->latest('id')
+            ->limit(50)
+            ->get(['id', 'order_number', 'dining_table_id', 'order_type', 'status', 'payment_status', 'total_amount', 'ordered_at']);
+
+        return response()->json(['data' => $orders]);
     }
 }

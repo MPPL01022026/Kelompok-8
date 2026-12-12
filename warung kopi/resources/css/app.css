@@ -6,4 +6,26 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Palet MR. COFFEE: krem hangat, espresso, karamel.
+       Diadaptasi dari docs/Sprint-02/UI-UX/DESIGN.md dan halaman login. */
+    --color-cream: #f7f1ea;
+    --color-paper: #fffdfb;
+    --color-espresso-950: #22130f;
+    --color-espresso-900: #2e1b16;
+    --color-espresso-800: #3b231b;
+    --color-espresso-700: #4b2e24;
+    --color-espresso-600: #5f3f34;
+    --color-caramel-700: #96592f;
+    --color-caramel-600: #b67845;
+    --color-caramel-500: #c58b52;
+    --color-caramel-100: #fbebe3;
+    --color-latte-200: #e8ded4;
+    --color-latte-300: #d9c8ba;
+    --color-ink: #2e1b16;
+    --color-cocoa: #7a6a61;
+}
+
+body {
+    font-variant-numeric: tabular-nums;
 }
