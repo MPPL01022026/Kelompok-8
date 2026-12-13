@@ -39,6 +39,8 @@
                     $tautan[] = ['route' => 'menu.manage', 'label' => 'Kelola menu', 'ikon' => 'M5 4h14v16H5zM9 8h6M9 12h6M9 16h4'];
                     $tautan[] = ['route' => 'payment.page', 'label' => 'Pembayaran', 'ikon' => 'M3 7h18v10H3zM3 10h18M7 15h4'];
                     $tautan[] = ['route' => 'order.list', 'label' => 'Daftar pesanan', 'ikon' => 'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01'];
+                    $tautan[] = ['route' => 'report.history', 'label' => 'Riwayat'];
+                    $tautan[] = ['route' => 'report.sales', 'label' => 'Laporan'];
                 }
             @endphp
             @foreach ($tautan as $item)

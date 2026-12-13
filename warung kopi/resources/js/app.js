@@ -2,6 +2,7 @@ import { confirmDialog } from './confirm-dialog';
 import './order-create';
 import './payment';
 import './order-list';
+import './report';
 
 const app = document.getElementById('menu-app');
 
