@@ -23,9 +23,9 @@ final class MSP22MenuBackendTest extends TestCase
         DB::table('categories')->insert(['name' => 'Kopi', 'created_at' => now(), 'updated_at' => now()]);
     }
 
-    private function cashier(): User
+    private function admin(): User
     {
-        return User::factory()->create(['role' => 'kasir', 'is_active' => true]);
+        return User::factory()->create(['role' => 'admin', 'is_active' => true]);
     }
 
     private function menu(array $extra = []): int
@@ -47,15 +47,32 @@ final class MSP22MenuBackendTest extends TestCase
             ->get('/internal-api/menus')->assertRedirect('/login');
     }
 
-    public function test_non_cashier_cannot_manage_menu(): void
+    public function test_kasir_can_read_menus_but_cannot_add_or_change_them(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'waiter', 'is_active' => true]))
             ->getJson('/internal-api/menus')->assertForbidden();
+
+        $kasir = User::factory()->create(['role' => 'kasir', 'is_active' => true]);
+        $this->actingAs($kasir)->getJson('/internal-api/menus')->assertOk();
+
+        // Admin pemilik yang menambah dan mengubah menu; kasir ditolak server.
+        $id = $this->actingAs($this->admin())->postJson('/internal-api/menus', ['name' => 'Latte', 'category_id' => 1, 'price' => '25000.00'])
+            ->assertCreated()->assertJsonPath('data.name', 'Latte')->json('data.id');
+        $this->actingAs($kasir)->postJson('/internal-api/menus', ['name' => 'Americano', 'category_id' => 1, 'price' => '22000.00'])
+            ->assertForbidden();
+        $this->actingAs($kasir)
+            ->putJson('/internal-api/menus/'.$id, ['name' => 'Latte Manis', 'category_id' => 1, 'price' => '26000'])
+            ->assertForbidden();
+        $this->assertDatabaseHas('menus', ['id' => $id, 'name' => 'Latte']);
+
+        // Menghapus menu juga hanya untuk admin.
+        $this->actingAs($kasir)->deleteJson('/internal-api/menus/'.$id)->assertForbidden();
+        $this->assertDatabaseHas('menus', ['id' => $id]);
     }
 
-    public function test_cashier_can_list_create_update_and_soft_delete_menu(): void
+    public function test_admin_can_list_create_update_and_soft_delete_menu(): void
     {
-        $this->actingAs($this->cashier());
+        $this->actingAs($this->admin());
         $id = $this->postJson('/internal-api/menus', ['name' => 'Latte', 'category_id' => 1, 'price' => '25000.00'])
             ->assertCreated()->assertJsonPath('data.name', 'Latte')->json('data.id');
         $this->getJson('/internal-api/menus')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.category_name', 'Kopi');
@@ -76,7 +93,7 @@ final class MSP22MenuBackendTest extends TestCase
         });
         $id = $this->menu();
         DB::table('menu_reference_fixture')->insert(['menu_id' => $id]);
-        $this->actingAs($this->cashier())->deleteJson('/internal-api/menus/'.$id)->assertOk();
+        $this->actingAs($this->admin())->deleteJson('/internal-api/menus/'.$id)->assertOk();
         $this->assertDatabaseHas('menu_reference_fixture', ['menu_id' => $id]);
         $this->assertDatabaseHas('menus', ['id' => $id]);
         $this->assertNotNull(DB::table('menus')->where('id', $id)->value('deleted_at'));
@@ -84,7 +101,7 @@ final class MSP22MenuBackendTest extends TestCase
 
     public function test_invalid_values_and_unknown_category_are_rejected(): void
     {
-        $this->actingAs($this->cashier());
+        $this->actingAs($this->admin());
         $this->postJson('/internal-api/menus', ['name' => '', 'category_id' => 999, 'price' => 0])
             ->assertUnprocessable()->assertJsonValidationErrors(['name', 'category_id', 'price']);
         foreach (['-1', 'abc', '1.234', '10000000000'] as $price) {
@@ -96,7 +113,7 @@ final class MSP22MenuBackendTest extends TestCase
 
     public function test_missing_or_deleted_menu_cannot_be_updated(): void
     {
-        $this->actingAs($this->cashier());
+        $this->actingAs($this->admin());
         $id = $this->menu(['deleted_at' => now()]);
         $this->putJson('/internal-api/menus/'.$id, ['name' => 'Latte', 'category_id' => 1, 'price' => 10])->assertNotFound();
         $this->putJson('/internal-api/menus/999', ['name' => 'Latte', 'category_id' => 1, 'price' => 10])->assertNotFound();

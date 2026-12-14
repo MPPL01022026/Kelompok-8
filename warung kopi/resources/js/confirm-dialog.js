@@ -5,37 +5,37 @@ export function confirmDialog({ title = 'Konfirmasi', message = '', confirmLabel
         const sebelumnya = document.activeElement;
 
         const overlay = document.createElement('div');
-        overlay.className = 'fixed inset-0 z-50 grid place-items-center bg-espresso-900/50 p-4 backdrop-blur-[2px] opacity-0 transition-opacity duration-150';
+        overlay.className = 'fixed inset-0 z-50 grid place-items-center bg-ink/60 p-4 opacity-0 transition-opacity duration-150';
 
         const panel = document.createElement('div');
         panel.setAttribute('role', 'alertdialog');
         panel.setAttribute('aria-modal', 'true');
         panel.setAttribute('aria-labelledby', 'confirm-dialog-title');
         panel.setAttribute('aria-describedby', 'confirm-dialog-message');
-        panel.className = 'w-full max-w-md scale-95 rounded-2xl border border-latte-200 bg-paper p-6 shadow-[0_24px_48px_rgba(43,26,18,0.28)] transition-transform duration-150';
+        panel.className = 'w-full max-w-md border border-ink bg-paper p-6 shadow-[6px_6px_0_rgba(20,38,63,0.18)] transition-transform duration-150';
 
         const judul = document.createElement('h2');
         judul.id = 'confirm-dialog-title';
-        judul.className = 'text-xl font-bold text-espresso-800';
+        judul.className = 'text-xl text-ink';
         judul.textContent = title;
 
         const pesan = document.createElement('p');
         pesan.id = 'confirm-dialog-message';
-        pesan.className = 'mt-2 text-sm leading-6 text-cocoa';
+        pesan.className = 'mt-2 text-sm leading-6 text-muted';
         pesan.textContent = message;
 
         const aksi = document.createElement('div');
-        aksi.className = 'mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end';
+        aksi.className = 'mt-6 flex flex-col-reverse gap-2 border-t border-dashed border-line pt-4 sm:flex-row sm:justify-end';
 
         const tombolBatal = document.createElement('button');
         tombolBatal.type = 'button';
         tombolBatal.textContent = cancelLabel;
-        tombolBatal.className = 'min-h-11 rounded-lg border border-latte-300 bg-paper px-5 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500';
+        tombolBatal.className = 'btn btn-quiet';
 
         const tombolOk = document.createElement('button');
         tombolOk.type = 'button';
         tombolOk.textContent = confirmLabel;
-        tombolOk.className = `min-h-11 rounded-lg px-5 text-sm font-bold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500 ${danger ? 'bg-red-700 hover:bg-red-800' : 'bg-espresso-800 hover:bg-espresso-700'}`;
+        tombolOk.className = danger ? 'btn btn-danger' : 'btn btn-solid';
 
         aksi.append(tombolBatal, tombolOk);
         panel.append(judul, pesan, aksi);
@@ -53,7 +53,6 @@ export function confirmDialog({ title = 'Konfirmasi', message = '', confirmLabel
         function tutup(hasil) {
             document.removeEventListener('keydown', onKey);
             overlay.classList.add('opacity-0');
-            panel.classList.add('scale-95');
             document.body.style.overflow = '';
             setTimeout(() => overlay.remove(), 150);
             sebelumnya?.focus?.();

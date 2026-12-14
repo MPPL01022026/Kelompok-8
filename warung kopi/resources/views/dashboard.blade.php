@@ -5,88 +5,94 @@
 @section('content')
 @php
     $rupiah = fn ($nilai) => 'Rp '.number_format((float) $nilai, 0, ',', '.');
-    $badgeStatus = [
-        'menunggu' => 'bg-amber-100 text-amber-800',
-        'diproses' => 'bg-sky-100 text-sky-800',
-        'selesai' => 'text-emerald-700',
-        'dibatalkan' => 'text-red-700',
+    $labelStatus = [
+        'menunggu' => 'Menunggu',
+        'diproses' => 'Diproses',
+        'selesai' => 'Selesai',
+        'dibatalkan' => 'Dibatalkan',
     ];
-    $statistik = [
-        ['label' => 'Pesanan hari ini', 'nilai' => $pesananHariIni, 'keterangan' => 'Total pesanan tercatat hari ini'],
-        ['label' => 'Pesanan aktif', 'nilai' => $pesananAktif, 'keterangan' => 'Menunggu atau sedang diproses'],
-        ['label' => 'Pendapatan hari ini', 'nilai' => $rupiah($pendapatanHariIni), 'keterangan' => 'Dari pembayaran yang sudah lunas'],
-        ['label' => 'Menu tersedia', 'nilai' => $menuTersedia, 'keterangan' => 'Siap dipesan pelanggan'],
+    $kelasStatus = [
+        'menunggu' => 'tag tag-wait',
+        'diproses' => 'tag tag-plain',
+        'selesai' => 'tag tag-ok',
+        'dibatalkan' => 'tag tag-danger',
     ];
 @endphp
 
-<div class="space-y-8">
-    <div>
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{{ now()->locale('id')->translatedFormat('l, d F Y') }}</h1>
+<div class="space-y-5">
+    <header class="page-head">
+        <div>
+            <h1>Dashboard</h1>
+            <p class="lead">Halo, {{ auth()->user()->name }}. Ini keadaan warung pada {{ now()->locale('id')->translatedFormat('l, d F Y') }}.</p>
+        </div>
+        <div class="page-actions">
+            <a href="{{ route('order.form') }}" class="btn btn-accent">Buat pesanan</a>
+            <a href="{{ route('payment.page') }}" class="btn btn-quiet">Terima pembayaran</a>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <div class="sheet sheet-body">
+            <p class="text-[13px] text-muted">Pendapatan hari ini</p>
+            <p class="money mt-1 break-words text-[21px] font-semibold leading-tight sm:text-[26px]">{{ $rupiah($pendapatanHariIni) }}</p>
+            <p class="mt-1 text-xs text-muted">Pembayaran tunai yang lunas.</p>
+        </div>
+        <div class="sheet sheet-body">
+            <p class="text-[13px] text-muted">Pesanan hari ini</p>
+            <p class="money mt-1 text-[21px] font-semibold leading-tight sm:text-[26px]">{{ $pesananHariIni }}</p>
+            <p class="mt-1 text-xs text-muted">Pesanan yang dicatat hari ini.</p>
+        </div>
+        <div class="sheet sheet-body">
+            <p class="text-[13px] text-muted">Pesanan aktif</p>
+            <p class="money mt-1 text-[21px] font-semibold leading-tight sm:text-[26px]">{{ $pesananAktif }}</p>
+            <p class="mt-1 text-xs text-muted">Menunggu atau sedang diproses.</p>
+        </div>
+        <div class="sheet sheet-body">
+            <p class="text-[13px] text-muted">Menu tersedia</p>
+            <p class="money mt-1 text-[21px] font-semibold leading-tight sm:text-[26px]">{{ $menuTersedia }}</p>
+            <p class="mt-1 text-xs text-muted">Siap dipesan sekarang.</p>
+        </div>
     </div>
 
-    <section aria-label="Ringkasan hari ini" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        @foreach ($statistik as $stat)
-            @if ($stat['label'] === 'Pendapatan hari ini')
-                <div class="rounded-xl bg-espresso-800 p-5 text-white">
-                    <p class="text-sm font-medium text-amber-100/80">{{ $stat['label'] }}</p>
-                    <p class="mt-2 text-3xl font-bold tracking-tight">{{ $stat['nilai'] }}</p>
-                    <p class="mt-1 text-sm text-amber-100/70">{{ $stat['keterangan'] }}</p>
-                </div>
-            @else
-                <div class="rounded-xl border border-latte-200 bg-paper p-5">
-                    <p class="text-sm font-medium text-cocoa">{{ $stat['label'] }}</p>
-                    <p class="mt-2 text-3xl font-bold tracking-tight text-espresso-800">{{ $stat['nilai'] }}</p>
-                    <p class="mt-1 text-sm text-cocoa">{{ $stat['keterangan'] }}</p>
-                </div>
-            @endif
-        @endforeach
-    </section>
-
-    @if (auth()->user()->role === 'kasir')
-        <section aria-label="Aksi cepat" class="grid gap-4 sm:grid-cols-2">
-            <a href="{{ route('order.form') }}" class="group rounded-2xl bg-espresso-800 p-6 text-white shadow-[0_8px_16px_-2px_rgba(75,46,36,0.25)] transition hover:bg-espresso-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500">
-                <span class="block text-xl font-bold">Buat pesanan</span>
-                <span class="mt-1 block text-sm text-amber-100/80">Catat pesanan pelanggan, pilih menu dan meja, lalu simpan.</span>
-            </a>
-            <a href="{{ route('menu.manage') }}" class="group rounded-2xl border border-latte-200 bg-paper p-6 shadow-[0_2px_4px_rgba(75,46,36,0.04)] transition hover:border-caramel-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500">
-                <span class="block text-xl font-bold text-espresso-800">Kelola menu</span>
-                <span class="mt-1 block text-sm text-cocoa">Atur nama, kategori, dan harga menu yang tersedia untuk kasir.</span>
-            </a>
-        </section>
-    @endif
-
-    <section aria-labelledby="pesanan-terbaru" class="overflow-hidden rounded-2xl border border-latte-200 bg-paper shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
-        <div class="border-b border-latte-200 px-5 py-5">
-            <h2 id="pesanan-terbaru" class="text-xl font-bold text-espresso-800">Pesanan terbaru</h2>
+    <section aria-labelledby="pesanan-terbaru" class="sheet">
+        <div class="sheet-head">
+            <h2 id="pesanan-terbaru">Pesanan terbaru</h2>
+            <a href="{{ route('order.list') }}" class="text-[13px] font-semibold underline underline-offset-4">Lihat semua pesanan</a>
         </div>
         @if ($pesananTerbaru->isEmpty())
-            <p class="px-5 py-10 text-center text-cocoa">Belum ada pesanan tercatat. Pesanan pertama akan muncul di sini.</p>
+            <div class="px-5 py-12 text-center">
+                <p class="text-[15px] font-semibold">Belum ada pesanan tercatat</p>
+                <p class="mx-auto mt-1 max-w-sm text-sm leading-6 text-muted">Pesanan yang disimpan kasir akan muncul di sini.</p>
+                <a href="{{ route('order.form') }}" class="btn btn-solid mt-4">Buat pesanan pertama</a>
+            </div>
         @else
-            <ul class="divide-y divide-latte-200">
+            <ul class="ledger" aria-label="Pesanan terbaru">
                 @foreach ($pesananTerbaru as $pesanan)
-                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
-                        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-caramel-100 text-center leading-none">
-                            <span>
-                                <span class="block text-[9px] font-bold uppercase tracking-wider text-caramel-700">Meja</span>
-                                <span class="block text-sm font-bold text-espresso-800">{{ $pesanan->diningTable?->number ?? '–' }}</span>
-                            </span>
+                    <li class="ledger-row flex items-start gap-3 px-4 py-3.5 sm:px-5">
+                        <span class="table-chip">
+                            <span>Meja</span>
+                            <strong>{{ $pesanan->diningTable?->number ?? '-' }}</strong>
                         </span>
-                        <span class="min-w-0 flex-1">
-                            <span class="block truncate font-semibold">{{ $pesanan->order_number }}</span>
-                            <span class="mt-0.5 block text-sm text-cocoa">
-                                {{ $pesanan->items_count }} item · {{ $pesanan->order_type === 'take_away' ? 'Bawa pulang' : 'Makan di tempat' }} · {{ $pesanan->ordered_at?->format('d M Y, H:i') }}
-                            </span>
-                        </span>
-                        <span class="rounded-full px-2.5 py-1 text-xs font-bold capitalize {{ $badgeStatus[$pesanan->status] ?? 'bg-stone-100 text-stone-700' }}">{{ $pesanan->status }}</span>
-                        @unless ($pesanan->status === 'dibatalkan')
-                            <span class="rounded-full px-2.5 py-1 text-xs font-bold {{ $pesanan->payment_status === 'lunas' ? 'text-emerald-700' : 'bg-amber-100 text-amber-800' }}">
-                                {{ $pesanan->payment_status === 'lunas' ? 'Lunas' : 'Belum dibayar' }}
-                            </span>
-                        @endunless
-                        <span class="w-28 text-right font-bold text-espresso-800">{{ $rupiah($pesanan->total_amount) }}</span>
-                        @if (auth()->user()->role === 'kasir' && $pesanan->payment_status !== 'lunas' && $pesanan->status !== 'dibatalkan')
-                            <a href="{{ route('payment.page', ['order' => $pesanan->id]) }}" class="rounded-lg bg-espresso-800 px-4 py-2 text-sm font-bold text-white transition hover:bg-espresso-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500">Bayar</a>
-                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <a href="{{ route('order.list', ['order' => $pesanan->id]) }}" class="stretched money min-w-0 truncate text-sm font-semibold">{{ $pesanan->order_number }}</a>
+                                <span class="money shrink-0 text-sm font-semibold">{{ $rupiah($pesanan->total_amount) }}</span>
+                            </div>
+                            <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span class="{{ $kelasStatus[$pesanan->status] ?? 'tag tag-plain' }}">{{ $labelStatus[$pesanan->status] ?? $pesanan->status }}</span>
+                                @unless ($pesanan->status === 'dibatalkan')
+                                    <span class="{{ $pesanan->payment_status === 'lunas' ? 'tag tag-ok' : 'tag tag-wait' }}">
+                                        {{ $pesanan->payment_status === 'lunas' ? 'Lunas' : 'Belum dibayar' }}
+                                    </span>
+                                @endunless
+                                <span class="text-xs text-muted">
+                                    {{ $pesanan->items_count }} item, {{ $pesanan->order_type === 'take_away' ? 'bawa pulang' : 'makan di tempat' }}, {{ $pesanan->ordered_at?->format('H:i') }}
+                                </span>
+                            </div>
+                            @if ($pesanan->payment_status !== 'lunas' && $pesanan->status !== 'dibatalkan')
+                                <a href="{{ route('payment.page', ['order' => $pesanan->id]) }}" class="btn btn-quiet btn-sm mt-2">Bayar</a>
+                            @endif
+                        </div>
                     </li>
                 @endforeach
             </ul>

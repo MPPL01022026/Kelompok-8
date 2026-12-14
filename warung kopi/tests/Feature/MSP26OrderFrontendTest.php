@@ -32,10 +32,10 @@ final class MSP26OrderFrontendTest extends TestCase
     public function test_cashier_can_open_form_with_existing_backend_routes_and_navigation(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'kasir', 'is_active' => true]));
-        $this->get('/dashboard')->assertOk()->assertSee('Buat pesanan')->assertSee('Kelola menu')->assertSee('Keluar');
+        $this->get('/dashboard')->assertOk()->assertSee('Buat pesanan')->assertSee('Keluar');
         $this->get('/pesanan/buat')->assertOk()->assertSee('/internal-api/orders/create')
             ->assertSee('/internal-api/orders')->assertSee('order-form')->assertSee('csrf-token')
-            ->assertSee('Kelola menu')->assertSee('Keluar');
+            ->assertSee('Daftar pesanan')->assertSee('Keluar');
     }
 
     public function test_form_endpoints_provide_real_data_and_save_multiple_items_using_server_prices(): void

@@ -8,9 +8,13 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureCashier
 {
+    /**
+     * Halaman operasional harian: kasir dan admin pemilik warung.
+     * Peran lain ditolak server.
+     */
     public function handle(Request $request, Closure $next): Response
     {
-        abort_unless($request->user()?->role === 'kasir', 403);
+        abort_unless(in_array($request->user()?->role, ['kasir', 'admin'], true), 403);
 
         return $next($request);
     }

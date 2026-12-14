@@ -25,14 +25,12 @@ if (app) {
 
     function showNotice(message, error = false) {
         notice.textContent = message;
-        notice.className = error
-            ? 'rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900'
-            : 'rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900';
+        notice.className = error ? 'notice notice-error' : 'notice notice-ok';
         notice.setAttribute('role', error ? 'alert' : 'status');
     }
 
     function hideNotice() {
-        notice.className = 'hidden rounded-lg border p-4 text-sm';
+        notice.className = 'hidden notice';
         notice.textContent = '';
     }
 
@@ -60,7 +58,7 @@ if (app) {
     }
 
     // Semua pesanan di halaman ini belum lunas, jadi badge-nya selalu sama.
-    const badgeBelumDibayar = 'rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800';
+    const badgeBelumDibayar = 'tag tag-plain';
 
     function renderList() {
         list.replaceChildren();
@@ -70,34 +68,40 @@ if (app) {
             const item = document.createElement('li');
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = 'flex w-full flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 text-left transition hover:bg-cream focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-caramel-500'
-                + (selected?.id === order.id ? ' bg-caramel-100/60' : '');
+            button.className = 'flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-paper-2 sm:px-5'
+                + (selected?.id === order.id ? ' bg-accent-soft' : '');
             button.setAttribute('aria-label', `Bayar pesanan ${order.order_number}`);
 
             const meja = document.createElement('span');
-            meja.className = 'grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-caramel-100 text-center leading-none';
-            meja.innerHTML = `<span><span class="block text-[9px] font-bold uppercase tracking-wider text-caramel-700">Meja</span><span class="block text-sm font-bold text-espresso-800">${order.dining_table?.number ?? '—'}</span></span>`;
+            meja.className = 'table-chip';
+            meja.innerHTML = `<span>Meja</span><strong>${order.dining_table?.number ?? '-'}</strong>`;
 
-            const info = document.createElement('span');
+            const info = document.createElement('div');
             info.className = 'min-w-0 flex-1';
-            const nomor = document.createElement('span');
-            nomor.className = 'block truncate font-semibold';
-            nomor.textContent = order.order_number;
-            const meta = document.createElement('span');
-            meta.className = 'mt-0.5 block text-sm text-cocoa';
-            const waktu = order.ordered_at ? new Date(order.ordered_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-            meta.textContent = `${order.items_count} item · ${order.order_type === 'take_away' ? 'Bawa pulang' : 'Makan di tempat'} · ${waktu}`;
-            info.append(nomor, meta);
 
+            const baris1 = document.createElement('div');
+            baris1.className = 'flex items-baseline justify-between gap-3';
+            const nomor = document.createElement('span');
+            nomor.className = 'money min-w-0 truncate text-sm font-semibold';
+            nomor.textContent = order.order_number;
+            const total = document.createElement('span');
+            total.className = 'money shrink-0 text-sm font-semibold';
+            total.textContent = rupiah.format(Number(order.total_amount));
+            baris1.append(nomor, total);
+
+            const baris2 = document.createElement('div');
+            baris2.className = 'mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1';
             const badge = document.createElement('span');
             badge.className = badgeBelumDibayar;
             badge.textContent = 'Belum dibayar';
+            const waktu = order.ordered_at ? new Date(order.ordered_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+            const meta = document.createElement('span');
+            meta.className = 'text-xs text-muted';
+            meta.textContent = `${order.items_count} item, ${order.order_type === 'take_away' ? 'Bawa pulang' : 'Makan di tempat'}, ${waktu}`;
+            baris2.append(badge, meta);
 
-            const total = document.createElement('span');
-            total.className = 'w-28 text-right font-bold text-espresso-800';
-            total.textContent = rupiah.format(Number(order.total_amount));
-
-            button.append(meja, info, badge, total);
+            info.append(baris1, baris2);
+            button.append(meja, info);
             button.addEventListener('click', () => selectOrder(order.id));
             item.append(button);
             list.append(item);
@@ -108,7 +112,7 @@ if (app) {
         loading.classList.remove('hidden');
         empty.classList.add('hidden');
         list.replaceChildren();
-        count.textContent = 'Memuat…';
+        count.textContent = 'Memuat...';
         try {
             const result = await request(unpaidUrl);
             if (!Array.isArray(result.data)) throw new Error('Data pesanan tidak dapat dibaca. Coba muat ulang.');
@@ -128,8 +132,8 @@ if (app) {
         const diterima = Number(amountInput.value || 0);
         const kembalian = diterima - total;
         changeEl.textContent = rupiah.format(Math.max(kembalian, 0));
-        changeEl.classList.toggle('text-red-700', kembalian < 0);
-        changeEl.classList.toggle('text-espresso-800', kembalian >= 0);
+        changeEl.classList.toggle('text-danger', kembalian < 0);
+        changeEl.classList.toggle('text-ink', kembalian >= 0);
         submit.disabled = busy || !selected || diterima < total;
     }
 
@@ -153,11 +157,11 @@ if (app) {
             itemsEl.replaceChildren();
             selected.items.forEach((item) => {
                 const row = document.createElement('li');
-                row.className = 'flex items-baseline justify-between gap-3';
+                row.className = 'flex items-baseline justify-between gap-3 text-sm';
                 const kiri = document.createElement('span');
                 kiri.textContent = `${item.menu?.name ?? 'Menu'} × ${item.quantity}`;
                 const kanan = document.createElement('span');
-                kanan.className = 'font-semibold';
+                kanan.className = 'money font-semibold';
                 kanan.textContent = rupiah.format(Number(item.subtotal));
                 row.append(kiri, kanan);
                 itemsEl.append(row);
@@ -169,41 +173,85 @@ if (app) {
             amountError.textContent = '';
             renderList();
             updateChange();
-            amountInput.focus();
+            // Di ponsel panel rincian ada di bawah daftar, jadi bawa kasir ke sana.
+            if (window.matchMedia('(max-width: 1023px)').matches) {
+                detail.scrollIntoView({ block: 'start' });
+            }
+            amountInput.focus({ preventScroll: true });
         } catch (error) {
             showNotice(error.message || 'Tidak dapat memuat rincian pesanan.', true);
         }
     }
 
+    function node(tag, className, text) {
+        const element = document.createElement(tag);
+        if (className) element.className = className;
+        if (text !== undefined && text !== null) element.textContent = text;
+        return element;
+    }
+
+    function barisDuaKolom(kiri, kanan, kelas = 'receipt-row') {
+        const row = node('div', kelas);
+        row.append(node('span', 'receipt-key', kiri), node('span', 'receipt-val', kanan));
+        return row;
+    }
+
+    // Struk thermal: lebar 80mm, font monospace, kepala dan kaki di tengah.
     function renderReceipt(payment) {
         const order = payment.order;
         document.getElementById('receipt-summary').textContent =
             `${order.order_number} lunas. Kembalian ${rupiah.format(Number(payment.change_amount))}.`;
-        const baris = [
-            'MR. COFFEE',
-            'POS & Order Desk',
-            '--------------------------------',
-            `No. transaksi : ${payment.transaction_number}`,
-            `No. pesanan   : ${order.order_number}`,
-            `Meja          : ${order.dining_table?.number ?? '-'}`,
-            `Kasir         : ${payment.cashier?.name ?? '-'}`,
-            `Waktu         : ${new Date(payment.paid_at).toLocaleString('id-ID')}`,
-            '--------------------------------',
-            ...order.items.map((item) => `${item.menu?.name ?? 'Menu'} x${item.quantity}  ${rupiah.format(Number(item.subtotal))}`),
-            '--------------------------------',
-            `Total         : ${rupiah.format(Number(payment.total_amount))}`,
-            `Tunai         : ${rupiah.format(Number(payment.amount_received))}`,
-            `Kembalian     : ${rupiah.format(Number(payment.change_amount))}`,
-            '--------------------------------',
-            'Terima kasih sudah mampir.',
-        ];
+
         const paper = document.getElementById('receipt-paper');
         paper.replaceChildren();
-        baris.forEach((teks) => {
-            const p = document.createElement('p');
-            p.textContent = teks;
-            paper.append(p);
+
+        const head = node('div', 'receipt-head');
+        head.append(
+            node('p', 'receipt-brand', 'MR. COFFEE'),
+            node('p', 'receipt-sub', 'Warung Kopi · Layanan Tunai'),
+            node('p', 'receipt-sub', 'Makan di tempat dan bawa pulang'),
+        );
+        paper.append(head, node('div', 'receipt-rule'));
+
+        const waktu = payment.paid_at
+            ? new Date(payment.paid_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' })
+            : '-';
+        const info = node('div', 'receipt-meta');
+        info.append(
+            barisDuaKolom('No. transaksi', payment.transaction_number ?? '-'),
+            barisDuaKolom('No. pesanan', order.order_number),
+            barisDuaKolom('Meja', order.dining_table ? `Meja ${order.dining_table.number}` : 'Bawa pulang'),
+            barisDuaKolom('Kasir', payment.cashier?.name ?? '-'),
+            barisDuaKolom('Waktu', waktu),
+        );
+        paper.append(info, node('div', 'receipt-rule'));
+
+        const items = node('ul', 'receipt-items');
+        (order.items || []).forEach((item) => {
+            const row = node('li', 'receipt-item');
+            row.append(
+                node('span', 'receipt-item-name', item.menu?.name ?? 'Menu'),
+                node('span', 'receipt-item-sub', rupiah.format(Number(item.subtotal))),
+                node('span', 'receipt-item-calc', `${item.quantity} × ${rupiah.format(Number(item.unit_price))}`),
+            );
+            items.append(row);
         });
+        paper.append(items, node('div', 'receipt-rule'));
+
+        const total = node('div', 'receipt-total');
+        total.append(
+            barisDuaKolom('Total', rupiah.format(Number(payment.total_amount)), 'receipt-row receipt-row-grand'),
+            barisDuaKolom('Tunai', rupiah.format(Number(payment.amount_received))),
+            barisDuaKolom('Kembalian', rupiah.format(Number(payment.change_amount))),
+        );
+        paper.append(total, node('div', 'receipt-rule'));
+
+        const foot = node('div', 'receipt-foot');
+        foot.append(
+            node('p', null, 'Terima kasih sudah mampir.'),
+            node('p', null, 'Semoga harimu menyenangkan. Sampai jumpa lagi.'),
+        );
+        paper.append(foot);
     }
 
     form.addEventListener('submit', async (event) => {
@@ -221,6 +269,9 @@ if (app) {
             receiptBox.classList.remove('hidden');
             renderReceipt(result.data);
             showNotice(result.message || 'Pembayaran berhasil dicatat.');
+            if (window.matchMedia('(max-width: 1023px)').matches) {
+                receiptBox.scrollIntoView({ block: 'start' });
+            }
             selected = null;
             await loadUnpaid();
         } catch (error) {

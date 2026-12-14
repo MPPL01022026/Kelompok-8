@@ -6,9 +6,26 @@ use App\Models\Category;
 use App\Models\Menu;
 use Illuminate\Database\Seeder;
 
-/** Katalog menu awal warung kopi. Harga dapat diubah kasir lewat halaman Kelola menu. */
+/** Katalog menu awal warung kopi. Harga dapat diubah admin lewat halaman Kelola menu. */
 class MenuSeeder extends Seeder
 {
+    /**
+     * Gambar bawaan tiap menu. File tinggal di public/images/menu dan ikut
+     * ter-commit, jadi clone baru langsung bergambar tanpa upload ulang.
+     */
+    private const GAMBAR = [
+        'Kopi Hitam' => 'kopi-hitam.jpg',
+        'Kopi Susu' => 'kopi-susu.jpg',
+        'Sanger Dingin' => 'sanger-dingin.jpg',
+        'Teh Manis Dingin' => 'teh-manis-dingin.jpg',
+        'Teh Hijau Hangat' => 'teh-hijau-hangat.jpg',
+        'Kukubima Susu' => 'kukubima-susu.jpg',
+        'Roti Bakar' => 'roti-bakar.jpg',
+        'Nasi Ayam Geprek' => 'nasi-ayam-geprek.jpg',
+        'Nasi Ayam Sambal Cabai Hijau' => 'nasi-ayam-sambal-cabai-hijau.jpg',
+        'Kentang Goreng' => 'kentang-goreng.jpg',
+    ];
+
     public function run(): void
     {
         $this->call(CategorySeeder::class);
@@ -37,11 +54,19 @@ class MenuSeeder extends Seeder
             ['Camilan', 'Kentang Goreng', '16000.00'],
         ] as [$categoryName, $name, $price]) {
             $category = Category::where('name', $categoryName)->firstOrFail();
+            $gambar = Menu::BUILT_IN_FOLDER.'/'.self::GAMBAR[$name];
+
             // Include deleted items to avoid recreating a deliberately deleted menu.
-            Menu::withTrashed()->firstOrCreate(
+            // Menu yang sudah ada tidak diubah harganya, statusnya, atau gambarnya;
+            // gambar bawaan hanya diisi bila menu itu belum punya gambar.
+            $menu = Menu::withTrashed()->firstOrCreate(
                 ['category_id' => $category->id, 'name' => $name],
-                ['price' => $price, 'is_available' => true],
+                ['price' => $price, 'is_available' => true, 'image_path' => $gambar],
             );
+
+            if (! $menu->trashed() && ! $menu->image_path) {
+                $menu->update(['image_path' => $gambar]);
+            }
         }
     }
 }

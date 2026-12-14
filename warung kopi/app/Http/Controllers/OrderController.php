@@ -16,9 +16,18 @@ class OrderController extends Controller
 {
     public function create(): JsonResponse
     {
+        // Status meja diturunkan dari pesanannya, bukan disimpan terpisah.
+        $occupied = Order::occupiedTableIds();
+        $tables = DiningTable::where('is_active', true)->orderBy('number')->get(['id', 'number'])
+            ->map(fn (DiningTable $table) => [
+                'id' => $table->id,
+                'number' => $table->number,
+                'is_occupied' => in_array($table->id, $occupied, true),
+            ])->values();
+
         return response()->json(['data' => [
-            'menus' => Menu::with('category:id,name')->where('is_available', true)->orderBy('name')->get(['id', 'category_id', 'name', 'price', 'is_available']),
-            'dining_tables' => DiningTable::where('is_active', true)->orderBy('number')->get(['id', 'number']),
+            'menus' => Menu::with('category:id,name')->where('is_available', true)->orderBy('name')->get(['id', 'category_id', 'name', 'price', 'is_available', 'image_path']),
+            'dining_tables' => $tables,
         ]]);
     }
 

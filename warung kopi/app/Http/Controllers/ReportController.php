@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ReportController extends Controller
 {
@@ -37,6 +39,68 @@ class ReportController extends Controller
             ->get();
 
         return response()->json(['data' => $orders]);
+    }
+
+    /**
+     * Ekspor CSV transaksi lunas pada satu tanggal, mengikuti tanggal laporan.
+     * Pendapatan memakai total pesanan, bukan uang tunai yang diterima.
+     * Pemisah titik koma dan BOM UTF-8 agar Excel membaca kolom dan huruf Indonesia dengan benar.
+     */
+    public function exportSalesCsv(Request $request): StreamedResponse
+    {
+        $data = $request->validate([
+            'tanggal' => ['nullable', 'date'],
+        ]);
+        $tanggal = Carbon::parse($data['tanggal'] ?? now())->toDateString();
+
+        $bayar = Payment::query()
+            ->with(['order.items.menu:id,name', 'order.diningTable:id,number', 'order.creator:id,name', 'cashier:id,name'])
+            ->whereDate('paid_at', $tanggal)
+            ->orderBy('paid_at')
+            ->orderBy('id')
+            ->get();
+
+        $nama = 'laporan-penjualan-'.$tanggal.'.csv';
+
+        return response()->streamDownload(function () use ($bayar) {
+            $keluaran = fopen('php://output', 'w');
+            fwrite($keluaran, "\xEF\xBB\xBF");
+
+            $tulis = fn (array $baris) => fputcsv($keluaran, $baris, ';', '"', '');
+            $tulis(['Nomor pesanan', 'Tanggal bayar', 'Jam bayar', 'Meja', 'Kasir', 'Rincian item', 'Total', 'Tunai', 'Kembalian', 'Metode pembayaran']);
+
+            foreach ($bayar as $pembayaran) {
+                $pesanan = $pembayaran->order;
+                $rincian = $pesanan->items
+                    ->map(fn ($item) => sprintf('%s x%d', $item->menu?->name ?? 'Menu', $item->quantity))
+                    ->implode(', ');
+
+                $tulis([
+                    $pesanan->order_number,
+                    $pembayaran->paid_at?->format('Y-m-d') ?? '',
+                    $pembayaran->paid_at?->format('H:i') ?? '',
+                    $pesanan->diningTable ? 'Meja '.$pesanan->diningTable->number : 'Bawa pulang',
+                    $pesanan->creator?->name ?? $pembayaran->cashier?->name ?? '-',
+                    $rincian,
+                    $this->angka($pembayaran->total_amount),
+                    $this->angka($pembayaran->amount_received),
+                    $this->angka($pembayaran->change_amount),
+                    $pembayaran->method,
+                ]);
+            }
+
+            // Ringkasan dibuat dari baris yang sama, jadi angkanya cocok dengan halaman laporan.
+            $tulis([]);
+            $tulis(['Total transaksi', $bayar->count()]);
+            $tulis(['Total pendapatan', $this->angka($bayar->sum(fn (Payment $pembayaran) => (float) $pembayaran->total_amount))]);
+
+            fclose($keluaran);
+        }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function angka(mixed $nilai): string
+    {
+        return number_format((float) $nilai, 2, ',', '');
     }
 
     /**

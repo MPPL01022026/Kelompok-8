@@ -3,35 +3,99 @@
 @section('title', 'Kelola menu · MR. COFFEE')
 
 @section('content')
-<div id="menu-app" data-api-url="{{ route('menus.index') }}" class="space-y-8">
-    <div>
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Kelola menu</h1>
-        <p class="mt-2 max-w-2xl text-cocoa">Atur nama, kategori, dan harga menu yang tersedia untuk kasir.</p>
-    </div>
-    <noscript><p role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900">Aktifkan JavaScript untuk mengelola menu.</p></noscript>
-    <div id="menu-notice" role="status" aria-live="polite" class="hidden rounded-lg border p-4 text-sm"></div>
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-labelledby="list-title" class="min-w-0 rounded-2xl border border-latte-200 bg-paper shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-latte-200 px-5 py-5">
-                <div><h2 id="list-title" class="text-xl font-bold text-espresso-800">Daftar menu</h2><p id="menu-count" class="mt-1 text-sm text-cocoa">Memuat data…</p></div>
-            </div>
-            <div id="menu-loading" class="px-5 py-8 text-cocoa">Memuat menu…</div>
-            <p id="menu-empty" class="hidden px-5 py-8 text-cocoa">Belum ada menu. Tambahkan menu melalui formulir.</p>
-            <ul id="menu-list" class="divide-y divide-latte-200" aria-label="Daftar menu"></ul>
-        </section>
-        <section aria-labelledby="form-title" class="rounded-2xl border border-latte-200 bg-paper p-5 shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
-            <h2 id="form-title" class="text-xl font-bold text-espresso-800">Tambah menu</h2>
-            <p class="mt-1 text-sm leading-6 text-cocoa">Isi informasi menu, lalu simpan.</p>
-            @if ($categories->isEmpty())
-                <p role="alert" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950">Belum ada kategori. Minta tim backend menambahkan kategori terlebih dahulu.</p>
+@php($bolehKelola = auth()->user()->role === 'admin')
+<div id="menu-app" data-api-url="{{ route('menus.index') }}" data-can-manage="{{ $bolehKelola ? '1' : '0' }}" class="space-y-5">
+    <header class="page-head">
+        <div>
+            <h1>Kelola menu</h1>
+            @if ($bolehKelola)
+                <p class="lead">Tambah menu baru, ubah harga dan gambar, atau tandai menu yang habis. Menu habis tidak muncul saat mencatat pesanan.</p>
+            @else
+                <p class="lead">Tandai menu yang habis supaya tidak muncul saat mencatat pesanan. Tandai tersedia lagi setelah stoknya datang.</p>
             @endif
-            <form id="menu-form" class="mt-5 space-y-4" novalidate>
-                <div><label for="menu-name" class="block text-sm font-semibold">Nama menu</label><input id="menu-name" name="name" type="text" maxlength="100" required aria-describedby="error-name" class="mt-2 min-h-11 w-full rounded-lg border border-latte-300 bg-paper px-3 text-base text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500"><p id="error-name" class="mt-1 text-sm text-red-700"></p></div>
-                <div><label for="menu-category" class="block text-sm font-semibold">Kategori</label><select id="menu-category" name="category_id" required aria-describedby="error-category_id" class="mt-2 min-h-11 w-full rounded-lg border border-latte-300 bg-paper px-3 text-base text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500"><option value="">Pilih kategori</option>@foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select><p id="error-category_id" class="mt-1 text-sm text-red-700"></p></div>
-                <div><label for="menu-price" class="block text-sm font-semibold">Harga (Rp)</label><input id="menu-price" name="price" type="number" min="0.01" max="9999999999.99" step="0.01" inputmode="decimal" required aria-describedby="error-price" class="mt-2 min-h-11 w-full rounded-lg border border-latte-300 bg-paper px-3 text-base text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500"><p id="error-price" class="mt-1 text-sm text-red-700"></p></div>
-                <div class="flex flex-wrap gap-3 pt-2"><button id="menu-save" type="submit" @disabled($categories->isEmpty()) class="min-h-11 rounded-lg bg-espresso-800 px-5 text-sm font-semibold text-white transition hover:bg-espresso-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500 disabled:cursor-not-allowed disabled:opacity-50">Simpan menu</button><button id="menu-cancel" type="button" class="hidden min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">Batal ubah</button></div>
-            </form>
-        </section>
-    </div>
+        </div>
+        @if ($bolehKelola)
+            <div class="page-actions">
+                <button id="menu-open" type="button" class="btn btn-accent" @disabled($categories->isEmpty())>Tambah menu baru</button>
+            </div>
+        @endif
+    </header>
+
+    <noscript><p role="alert" class="notice notice-error">Aktifkan JavaScript untuk mengelola menu.</p></noscript>
+    <div id="menu-notice" role="status" aria-live="polite" class="hidden notice"></div>
+
+    <section aria-labelledby="list-title" class="sheet">
+        <div class="sheet-head">
+            <h2 id="list-title">Daftar menu</h2>
+            <p id="menu-count" class="text-xs text-muted">Memuat data...</p>
+        </div>
+        <div id="menu-loading" class="px-5 py-8 text-sm text-muted">Memuat menu...</div>
+        <p id="menu-empty" class="hidden px-5 py-10 text-center text-sm text-muted">
+            @if ($bolehKelola)
+                Belum ada menu. Tambahkan menu pertama lewat tombol Tambah menu baru.
+            @else
+                Belum ada menu. Minta admin pemilik menambahkan menu.
+            @endif
+        </p>
+        <div id="menu-grid" class="menu-grid" role="list" aria-label="Daftar menu"></div>
+    </section>
+
+    @unless ($bolehKelola)
+        <p class="text-xs leading-5 text-muted">Menambah, mengubah, dan menghapus menu hanya bisa dilakukan admin pemilik. Kasir cukup menandai menu habis atau tersedia lagi.</p>
+    @endunless
 </div>
+
+@if ($bolehKelola)
+<dialog id="menu-modal" class="modal" aria-labelledby="form-title">
+    <form id="menu-form" class="modal-card" novalidate enctype="multipart/form-data">
+        <div class="modal-head">
+            <h2 id="form-title">Tambah menu</h2>
+            <button id="menu-close" type="button" class="modal-close" aria-label="Tutup formulir">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+
+        <div class="modal-body space-y-4">
+            @if ($categories->isEmpty())
+                <p role="alert" class="notice notice-error">Belum ada kategori. Minta pengelola menambahkan kategori terlebih dahulu.</p>
+            @endif
+            <div>
+                <label for="menu-name" class="label">Nama menu</label>
+                <input id="menu-name" name="name" type="text" maxlength="100" required aria-describedby="error-name" class="input">
+                <p id="error-name" class="mt-1 text-sm text-danger"></p>
+            </div>
+            <div>
+                <label for="menu-category" class="label">Kategori</label>
+                <select id="menu-category" name="category_id" required aria-describedby="error-category_id" class="input">
+                    <option value="">Pilih kategori</option>
+                    @foreach ($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach
+                </select>
+                <p id="error-category_id" class="mt-1 text-sm text-danger"></p>
+            </div>
+            <div>
+                <label for="menu-price" class="label">Harga (Rp)</label>
+                <input id="menu-price" name="price" type="number" min="0.01" max="9999999999.99" step="0.01" inputmode="decimal" required aria-describedby="error-price" class="input money">
+                <p id="error-price" class="mt-1 text-sm text-danger"></p>
+            </div>
+            <div class="image-field">
+                <div class="image-preview">
+                    <img id="menu-preview" alt="Pratinjau gambar menu" class="hidden">
+                    <div id="menu-preview-empty" class="image-empty">Belum ada gambar</div>
+                </div>
+                <div class="min-w-0 flex-1">
+                    <label for="menu-image" class="label">Gambar menu <span class="font-normal text-muted">(opsional)</span></label>
+                    <input id="menu-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="image-help error-image" class="input file-input">
+                    <p id="image-help" class="mt-1 text-xs leading-5 text-muted">JPG, PNG, atau WebP, maksimal 2 MB.</p>
+                    <p id="error-image" class="mt-1 text-sm text-danger"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal-foot">
+            <button id="menu-cancel" type="button" class="btn btn-quiet">Batal</button>
+            <button id="menu-save" type="submit" @disabled($categories->isEmpty()) class="btn btn-accent">Simpan menu</button>
+        </div>
+    </form>
+</dialog>
+@endif
 @endsection

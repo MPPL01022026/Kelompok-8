@@ -23,9 +23,19 @@ class OrderService
 
         return DB::transaction(function () use ($data, $user) {
             if (! empty($data['dining_table_id'])) {
-                $active = DiningTable::whereKey($data['dining_table_id'])->where('is_active', true)->lockForUpdate()->exists();
-                if (! $active) {
+                $table = DiningTable::whereKey($data['dining_table_id'])->where('is_active', true)->lockForUpdate()->first();
+                if (! $table) {
                     throw ValidationException::withMessages(['dining_table_id' => 'Meja tidak tersedia.']);
+                }
+
+                // Meja dianggap terisi selama ada pesanan makan di tempat yang
+                // belum lunas dan tidak dibatalkan, apa pun status prosesnya.
+                // Baris meja sudah dikunci, jadi dua kasir tidak bisa lolos bersamaan.
+                $dineIn = ($data['order_type'] ?? 'dine_in') !== 'take_away';
+                if ($dineIn && Order::query()->occupiesTable()->where('dining_table_id', $table->id)->exists()) {
+                    throw ValidationException::withMessages([
+                        'dining_table_id' => "Meja {$table->number} sedang dipakai pesanan yang belum lunas. Pilih meja lain atau selesaikan pembayarannya dahulu.",
+                    ]);
                 }
             }
 
