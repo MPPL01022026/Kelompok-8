@@ -32,10 +32,10 @@ final class OrderNumberTest extends TestCase
 
     private function buatPesanan(): string
     {
+        // Bawa pulang dipakai agar urutan nomor diuji tanpa aturan meja terisi.
         return $this->actingAs($this->kasir)
             ->postJson('/internal-api/orders', [
-                'order_type' => 'dine_in',
-                'dining_table_id' => $this->meja->id,
+                'order_type' => 'take_away',
                 'items' => [['menu_id' => $this->menu->id, 'quantity' => 1]],
             ])
             ->assertCreated()

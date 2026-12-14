@@ -8,18 +8,19 @@
     <link rel="stylesheet" href="{{ asset('css/auth.css') }}">
 </head>
 <body>
-<main class="auth-shell">
-    <section class="story-panel" aria-label="Tentang sistem MR. COFFEE">
-        <div class="brand brand-light">
-            <span class="brand-mark" aria-hidden="true">☕</span>
-            <span><strong>MR. COFFEE</strong><small>Sistem kasir warung kopi</small></span>
+<main class="auth-wrap">
+    <section class="auth-card" aria-labelledby="login-title">
+        <div class="brand">
+            <span class="brand-mark" aria-hidden="true">MC</span>
+            <div>
+                <strong class="brand-name">MR. COFFEE</strong>
+                <span class="brand-sub">Aplikasi kasir warung</span>
+            </div>
         </div>
-        <div class="coffee-art" aria-hidden="true"><div class="steam">﹏</div><div class="cup"><span></span></div><div class="saucer"></div></div>
-    </section>
-    <section class="form-panel" aria-labelledby="login-title">
-        <div class="form-heading">
-            <h2 id="login-title">Masuk</h2>
-        </div>
+
+        <h1 id="login-title">Masuk</h1>
+        <p class="auth-lead">Gunakan akun yang diberikan pengelola warung.</p>
+
         @if (session('status'))
             <div class="notice notice-success" role="status">{{ session('status') }}</div>
         @endif
@@ -29,6 +30,7 @@
                 <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
             </div>
         @endif
+
         <form method="POST" action="{{ route('login.store') }}">
             @csrf
             <div class="field">
@@ -44,7 +46,24 @@
             </div>
             <button class="submit" type="submit">Masuk</button>
         </form>
-        <div class="access-note"><p>Akun disediakan pengelola. Hubungi pengelola jika tidak bisa masuk.</p></div>
+
+        <section class="demo-block" aria-labelledby="demo-title">
+            <h2 id="demo-title">Akun demo</h2>
+            <p class="demo-note">Klik satu kartu untuk mengisi username dan kata sandi, lalu tekan Masuk.</p>
+            <div class="demo-grid">
+                <button type="button" class="demo-card" data-demo-username="admin" data-demo-password="admin123">
+                    <span class="demo-role">Admin</span>
+                    <span class="demo-user">admin</span>
+                    <span class="demo-use">Isi akun admin</span>
+                </button>
+                <button type="button" class="demo-card" data-demo-username="kasir" data-demo-password="kasir123">
+                    <span class="demo-role">Kasir</span>
+                    <span class="demo-user">kasir</span>
+                    <span class="demo-use">Isi akun kasir</span>
+                </button>
+            </div>
+            <p class="demo-status" id="demo-status" role="status" aria-live="polite"></p>
+        </section>
     </section>
 </main>
 <script>
@@ -55,6 +74,21 @@
         password.type = showing ? 'text' : 'password';
         toggle.textContent = showing ? 'Sembunyikan' : 'Tampilkan';
         toggle.setAttribute('aria-pressed', String(showing));
+    });
+
+    const username = document.getElementById('username');
+    const demoStatus = document.getElementById('demo-status');
+    document.querySelectorAll('.demo-card').forEach((card) => {
+        card.addEventListener('click', () => {
+            username.value = card.dataset.demoUsername;
+            password.value = card.dataset.demoPassword;
+            password.type = 'password';
+            toggle.textContent = 'Tampilkan';
+            toggle.setAttribute('aria-pressed', 'false');
+            document.querySelectorAll('.demo-card').forEach((lain) => lain.classList.toggle('is-loaded', lain === card));
+            demoStatus.textContent = 'Akun ' + card.dataset.demoUsername + ' terisi. Tekan Masuk untuk melanjutkan.';
+            document.querySelector('.submit').focus();
+        });
     });
 </script>
 </body>

@@ -20,9 +20,9 @@ final class MenuAvailabilityTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_cashier_can_mark_menu_as_unavailable_and_back(): void
+    public function test_admin_can_mark_menu_as_unavailable_and_back(): void
     {
-        $kasir = User::factory()->create(['role' => 'kasir', 'is_active' => true]);
+        $kasir = User::factory()->create(['role' => 'admin', 'is_active' => true]);
         $kategori = Category::create(['name' => 'Kopi']);
         $menu = Menu::create([
             'category_id' => $kategori->id,

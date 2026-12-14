@@ -7,8 +7,12 @@ if (app) {
     const fields = document.getElementById('order-fields');
     const items = document.getElementById('order-items');
     const template = document.getElementById('order-item-template');
+    const picker = document.getElementById('menu-picker');
+    const search = document.getElementById('menu-search');
+    const pickerEmpty = document.getElementById('menu-picker-empty');
+    const cartEmpty = document.getElementById('cart-empty');
+    const cartCount = document.getElementById('cart-count');
     const notice = document.getElementById('order-notice');
-    const add = document.getElementById('add-item');
     const submit = document.getElementById('order-submit');
     const newOrder = document.getElementById('order-new');
     const retryLoad = document.getElementById('order-retry-load');
@@ -24,9 +28,7 @@ if (app) {
 
     function showNotice(message, error = false) {
         notice.textContent = message;
-        notice.className = error
-            ? 'rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900'
-            : 'rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900';
+        notice.className = error ? 'notice notice-error' : 'notice notice-ok';
         notice.setAttribute('role', error ? 'alert' : 'status');
     }
 
@@ -71,57 +73,130 @@ if (app) {
         return `Rp ${whole}${fraction ? ',' + String(fraction).padStart(2, '0') : ''}`;
     }
 
+    function rowMenu(row) {
+        return menus.find((entry) => String(entry.id) === row.querySelector('.item-menu').value);
+    }
+
     function calculate() {
         let sum = 0n;
         let complete = true;
+        let jumlah = 0;
         for (const row of items.children) {
-            const menu = menus.find((entry) => String(entry.id) === row.querySelector('.item-menu').value);
+            const menu = rowMenu(row);
             const value = row.querySelector('.item-quantity').value;
             const qty = /^\d+$/.test(value) ? Number(value) : 0;
             const price = menu ? priceInCents(menu.price) : null;
             const valid = price !== null && Number.isInteger(qty) && qty >= 1 && qty <= 65535;
             const subtotal = valid ? price * BigInt(qty) : null;
-            row.querySelector('.item-price').textContent = `Harga satuan: ${price === null ? 'belum dipilih' : rupiah(price)}`;
-            row.querySelector('.item-subtotal').textContent = subtotal === null ? '—' : rupiah(subtotal);
+            row.querySelector('.item-price').textContent = price === null ? 'Harga belum tersedia' : `${rupiah(price)} per item`;
+            row.querySelector('.item-subtotal').textContent = subtotal === null ? '-' : rupiah(subtotal);
             if (subtotal === null) complete = false;
-            else sum += subtotal;
+            else { sum += subtotal; jumlah += qty; }
         }
-        total.textContent = complete ? rupiah(sum) : '—';
+        total.textContent = complete ? rupiah(sum) : '-';
+        cartEmpty.classList.toggle('hidden', items.children.length !== 0);
+        cartCount.textContent = items.children.length === 0 ? 'Belum ada item' : `${items.children.length} menu, ${jumlah} item`;
     }
 
     function renumber() {
         [...items.children].forEach((row, index) => {
-            row.querySelector('.item-heading').textContent = `${index + 1}.`;
-            row.querySelector('.item-remove').setAttribute('aria-label', `Hapus item ${index + 1}`);
+            row.querySelector('.item-remove').setAttribute('aria-label', `Hapus ${row.querySelector('.cart-name').textContent}, item ${index + 1}`);
         });
-        add.disabled = menus.length === 0 || items.children.length >= 100;
         calculate();
     }
 
-    function addItem() {
-        if (!menus.length || items.children.length >= 100) return;
+    function addItem(menu) {
+        const existing = [...items.children].find((row) => row.dataset.menuId === String(menu.id));
+        if (existing) {
+            // Menu yang sama cukup menambah jumlah, tidak membuat baris baru.
+            const input = existing.querySelector('.item-quantity');
+            const value = Number(input.value) || 0;
+            if (value < 65535) input.value = String(value + 1);
+            calculate();
+            return;
+        }
+        if (items.children.length >= 100) return;
+
         const row = template.content.firstElementChild.cloneNode(true);
         const id = ++nextId;
-        for (const [field, inputClass, labelClass] of [['menu', 'item-menu', 'menu-label'], ['quantity', 'item-quantity', 'quantity-label']]) {
-            const input = row.querySelector(`.${inputClass}`);
-            const error = row.querySelector(`.${inputClass}-error`);
-            input.id = `item-${id}-${field}`;
-            error.id = `item-${id}-${field}-error`;
-            input.setAttribute('aria-describedby', error.id);
-            row.querySelector(`.${labelClass}`).htmlFor = input.id;
-            input.addEventListener('input', calculate);
-            input.addEventListener('change', calculate);
+        row.dataset.menuId = String(menu.id);
+        row.querySelector('.item-menu').value = String(menu.id);
+        row.querySelector('.cart-name').textContent = menu.name;
+
+        const photo = row.querySelector('.cart-photo');
+        if (menu.image_url) {
+            photo.src = menu.image_url;
+            photo.alt = '';
+            photo.classList.remove('hidden');
+            row.querySelector('.cart-initial').classList.add('hidden');
+        } else {
+            row.querySelector('.cart-initial').textContent = menu.name.trim().charAt(0).toUpperCase();
         }
-        const select = row.querySelector('.item-menu');
-        menus.forEach((menu) => {
-            const option = document.createElement('option');
-            option.value = String(menu.id);
-            option.textContent = menu.name;
-            select.append(option);
-        });
+
+        const quantity = row.querySelector('.item-quantity');
+        quantity.id = `item-${id}-quantity`;
+        row.querySelector('.item-quantity-error').id = `item-${id}-quantity-error`;
+        row.querySelector('.item-menu-error').id = `item-${id}-menu-error`;
+        quantity.setAttribute('aria-describedby', `item-${id}-quantity-error`);
+        quantity.addEventListener('input', calculate);
+        quantity.addEventListener('change', calculate);
+
+        const step = (delta) => {
+            const value = Number(quantity.value) || 1;
+            quantity.value = String(Math.min(65535, Math.max(1, value + delta)));
+            calculate();
+        };
+        row.querySelector('.qty-down').addEventListener('click', () => step(-1));
+        row.querySelector('.qty-up').addEventListener('click', () => step(1));
         row.querySelector('.item-remove').addEventListener('click', () => { row.remove(); renumber(); });
+
         items.append(row);
         renumber();
+    }
+
+    function renderPicker() {
+        picker.replaceChildren();
+        const keyword = search.value.trim().toLowerCase();
+        let shown = 0;
+        menus.forEach((menu) => {
+            if (keyword && !menu.name.toLowerCase().includes(keyword)) return;
+            shown += 1;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'menu-pick';
+            button.dataset.id = String(menu.id);
+            button.setAttribute('aria-label', `Tambah ${menu.name}, ${rupiah(priceInCents(menu.price) ?? 0n)}`);
+
+            const media = document.createElement('span');
+            media.className = 'menu-pick-photo';
+            if (menu.image_url) {
+                const img = document.createElement('img');
+                img.src = menu.image_url;
+                img.alt = '';
+                img.loading = 'lazy';
+                media.append(img);
+            } else {
+                const blank = document.createElement('span');
+                blank.className = 'menu-pick-placeholder';
+                blank.textContent = 'Tanpa gambar';
+                media.append(blank);
+            }
+
+            const body = document.createElement('span');
+            body.className = 'menu-pick-body';
+            const name = document.createElement('span');
+            name.className = 'menu-pick-name';
+            name.textContent = menu.name;
+            const price = document.createElement('span');
+            price.className = 'menu-pick-price money';
+            price.textContent = rupiah(priceInCents(menu.price) ?? 0n);
+            body.append(name, price);
+
+            button.append(media, body);
+            button.addEventListener('click', () => addItem(menu));
+            picker.append(button);
+        });
+        pickerEmpty.classList.toggle('hidden', shown !== 0 || menus.length === 0);
     }
 
     function clearErrors() {
@@ -151,13 +226,13 @@ if (app) {
                     order_type: 'Pilih jenis pesanan yang tersedia.',
                     dining_table_id: 'Pilih meja yang tersedia.',
                     notes: 'Catatan maksimal 255 karakter.',
-                    menu_id: 'Pilih menu yang tersedia.',
+                    menu_id: 'Menu tidak tersedia. Pilih menu lain.',
                     quantity: 'Jumlah harus berupa bilangan bulat antara 1 dan 65.535.',
                 };
                 const field = itemKey ? itemKey[2] : key;
                 error.textContent = text.startsWith('The ') && defaults[field] ? defaults[field] : text;
             }
-            if (input) { input.setAttribute('aria-invalid', 'true'); first ||= input; }
+            if (input && input.type !== 'hidden') { input.setAttribute('aria-invalid', 'true'); first ||= input; }
         }
         first?.focus();
     }
@@ -170,16 +245,27 @@ if (app) {
             const result = await request(app.dataset.createUrl);
             if (!Array.isArray(result.data?.menus) || !Array.isArray(result.data?.dining_tables)) throw new Error('Data menu atau meja tidak dapat dibaca.');
             menus = result.data.menus;
+            search.value = '';
             const placeholderMeja = new Option('Pilih meja', '');
             placeholderMeja.disabled = true;
             placeholderMeja.selected = true;
             table.replaceChildren(placeholderMeja);
-            result.data.dining_tables.forEach((entry) => table.add(new Option(`Meja ${entry.number}`, String(entry.id))));
-            document.getElementById('table-help').textContent = result.data.dining_tables.length ? 'Wajib dipilih untuk makan di tempat.' : 'Belum ada meja aktif. Tambahkan meja terlebih dahulu untuk pesanan makan di tempat.';
+            // Meja terisi tetap tampil supaya kasir tahu keadaannya, tetapi tidak bisa dipilih.
+            result.data.dining_tables.forEach((entry) => {
+                const option = new Option(`Meja ${entry.number}${entry.is_occupied ? ' · Terisi' : ''}`, String(entry.id));
+                option.disabled = Boolean(entry.is_occupied);
+                table.add(option);
+            });
+            const mejaBebas = result.data.dining_tables.filter((entry) => !entry.is_occupied).length;
+            document.getElementById('table-help').textContent = result.data.dining_tables.length === 0
+                ? 'Belum ada meja aktif. Tambahkan meja terlebih dahulu untuk pesanan makan di tempat.'
+                : mejaBebas === 0
+                    ? 'Semua meja sedang terisi. Selesaikan pembayaran atau batalkan pesanan untuk membebaskan meja.'
+                    : 'Wajib dipilih untuk makan di tempat. Meja bertanda Terisi tidak bisa dipilih.';
             document.getElementById('order-empty-menus').classList.toggle('hidden', menus.length !== 0);
             items.replaceChildren();
-            if (menus.length) addItem();
-            else renumber();
+            renderPicker();
+            calculate();
             submit.disabled = menus.length === 0;
             fields.disabled = false;
         } catch (error) {
@@ -188,7 +274,7 @@ if (app) {
         } finally { document.getElementById('order-loading').classList.add('hidden'); }
     }
 
-    add.addEventListener('click', addItem);
+    search.addEventListener('input', renderPicker);
     type.addEventListener('change', () => {
         const takeaway = type.value === 'take_away';
         document.getElementById('table-field').classList.toggle('hidden', takeaway);

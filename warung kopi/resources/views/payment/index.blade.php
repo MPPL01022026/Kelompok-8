@@ -3,94 +3,94 @@
 @section('title', 'Pembayaran · MR. COFFEE')
 
 @section('content')
-<div id="payment-app" data-unpaid-url="{{ route('orders.unpaid') }}" class="space-y-8">
-    <div>
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Pembayaran</h1>
-        <p class="mt-2 max-w-2xl text-cocoa">Pesanan yang belum lunas ada di sini. Terima uangnya, kembalian dihitung otomatis.</p>
-    </div>
-    <noscript><p role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900">Aktifkan JavaScript untuk memproses pembayaran.</p></noscript>
-    <div id="payment-notice" role="status" aria-live="polite" class="hidden rounded-lg border p-4 text-sm"></div>
+<div id="payment-app" data-unpaid-url="{{ route('orders.unpaid') }}" class="space-y-5">
+    <header class="page-head">
+        <div>
+            <h1>Pembayaran</h1>
+            <p class="lead">Pilih pesanan yang belum lunas, masukkan uang yang diterima. Kembalian dihitung otomatis.</p>
+        </div>
+    </header>
 
-    <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <section aria-labelledby="unpaid-title" class="min-w-0 rounded-2xl border border-latte-200 bg-paper shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-latte-200 px-5 py-5">
-                <div>
-                    <h2 id="unpaid-title" class="text-xl font-bold text-espresso-800">Pesanan belum dibayar</h2>
-                    <p id="unpaid-count" class="mt-1 text-sm text-cocoa">Memuat data…</p>
-                </div>
+    <noscript><p role="alert" class="notice notice-error">Aktifkan JavaScript untuk memproses pembayaran.</p></noscript>
+    <div id="payment-notice" role="status" aria-live="polite" class="hidden notice"></div>
+
+    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <section aria-labelledby="unpaid-title" class="sheet">
+            <div class="sheet-head">
+                <h2 id="unpaid-title">Pesanan belum dibayar</h2>
+                <p id="unpaid-count" class="text-xs text-muted">Memuat data...</p>
             </div>
-            <div id="unpaid-loading" class="px-5 py-8 text-cocoa">Memuat pesanan…</div>
-            <p id="unpaid-empty" class="hidden px-5 py-10 text-center text-cocoa">Tidak ada pesanan yang menunggu pembayaran. Semua sudah lunas.</p>
-            <ul id="unpaid-list" class="divide-y divide-latte-200" aria-label="Daftar pesanan belum dibayar"></ul>
+            <div id="unpaid-loading" class="px-5 py-8 text-sm text-muted">Memuat pesanan...</div>
+            <p id="unpaid-empty" class="hidden px-5 py-10 text-center text-sm text-muted">Tidak ada pesanan yang menunggu pembayaran. Semua pesanan sudah lunas.</p>
+            <ul id="unpaid-list" class="ledger" aria-label="Daftar pesanan belum dibayar"></ul>
         </section>
 
-        <section aria-labelledby="pay-title" class="rounded-2xl border border-latte-200 bg-paper p-5 shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
-            <h2 id="pay-title" class="text-xl font-bold text-espresso-800">Detail pembayaran</h2>
-
-            <p id="pay-placeholder" class="mt-4 py-10 text-center text-sm text-cocoa">Belum ada pesanan dipilih.</p>
-
-            <div id="pay-detail" class="hidden">
-                <div class="mt-4 flex items-start justify-between gap-3">
-                    <div>
-                        <p id="pay-order-number" class="font-bold"></p>
-                        <p id="pay-order-meta" class="mt-0.5 text-sm text-cocoa"></p>
-                    </div>
-                    <span id="pay-order-status" class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold capitalize text-amber-800"></span>
-                </div>
-
-                <ul id="pay-items" class="mt-4 space-y-2 border-y border-dashed border-latte-300 py-4 text-sm"></ul>
-
-                <div class="mt-4 space-y-1.5 text-sm">
-                    <div class="flex justify-between"><span class="text-cocoa">Subtotal</span><span id="pay-subtotal"></span></div>
-                    <div class="flex justify-between"><span class="text-cocoa">Pajak</span><span>Rp 0</span></div>
-                    <div class="flex items-baseline justify-between border-t border-latte-200 pt-3">
-                        <span class="font-bold">Total bayar</span>
-                        <strong id="pay-total" class="text-2xl font-bold text-espresso-800"></strong>
-                    </div>
-                </div>
-
-                <form id="pay-form" class="mt-5 space-y-4" novalidate>
-                    <div>
-                        <label for="pay-amount" class="block text-sm font-semibold">Uang diterima (Rp)</label>
-                        <input id="pay-amount" name="amount_received" type="number" min="0" step="1" inputmode="numeric" required aria-describedby="error-amount_received"
-                               class="mt-2 min-h-12 w-full rounded-lg border border-latte-300 bg-paper px-3 text-lg font-bold text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500">
-                        <p id="error-amount_received" class="mt-1 text-sm text-red-700"></p>
-                    </div>
-                    <div class="flex flex-wrap gap-2" role="group" aria-label="Nominal cepat">
-                        <button type="button" data-quick="pas" class="min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">Uang pas</button>
-                        <button type="button" data-quick="20000" class="min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">20rb</button>
-                        <button type="button" data-quick="50000" class="min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">50rb</button>
-                        <button type="button" data-quick="100000" class="min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">100rb</button>
-                    </div>
-                    <div class="flex items-baseline justify-between rounded-xl bg-cream px-4 py-3">
-                        <span class="text-sm font-semibold text-cocoa">Kembalian</span>
-                        <strong id="pay-change" class="text-lg font-bold text-espresso-800">Rp 0</strong>
-                    </div>
-                    <button id="pay-submit" type="submit" class="min-h-12 w-full rounded-lg bg-espresso-800 px-5 text-sm font-bold text-white transition hover:bg-espresso-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500 disabled:cursor-not-allowed disabled:opacity-50">Proses pembayaran</button>
-                    <p class="text-center text-xs text-cocoa">Pembayaran tunai. Total akhir ditentukan server.</p>
-                </form>
+        <section aria-labelledby="pay-title" class="sheet lg:sticky lg:top-5">
+            <div class="sheet-head">
+                <h2 id="pay-title">Detail pembayaran</h2>
+                <span class="text-xs text-muted">Tunai</span>
             </div>
 
-            <div id="receipt" class="hidden">
-                <div class="mt-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
-                    <p class="font-bold">Pembayaran berhasil dicatat.</p>
-                    <p id="receipt-summary" class="mt-1 text-sm"></p>
+            <div class="sheet-body">
+                <p id="pay-placeholder" class="py-10 text-center text-sm leading-6 text-muted">Belum ada pesanan dipilih. Pilih satu pesanan di daftar.</p>
+
+                <div id="pay-detail" class="hidden">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p id="pay-order-number" class="money break-words text-sm font-semibold"></p>
+                            <p id="pay-order-meta" class="mt-1 text-xs text-muted"></p>
+                        </div>
+                        <span id="pay-order-status" class="tag tag-wait"></span>
+                    </div>
+
+                    <ul id="pay-items" class="mt-4 space-y-2 border-y border-line-soft py-3 text-sm"></ul>
+
+                    <div class="mt-3 space-y-2 text-sm">
+                        <div class="flex justify-between"><span class="text-muted">Subtotal</span><span id="pay-subtotal" class="money"></span></div>
+                        <div class="flex justify-between"><span class="text-muted">Pajak</span><span class="money">Rp 0</span></div>
+                        <div class="tear flex items-baseline justify-between pt-3">
+                            <span class="font-semibold">Total bayar</span>
+                            <strong id="pay-total" class="money text-xl"></strong>
+                        </div>
+                    </div>
+
+                    <form id="pay-form" class="mt-5 space-y-3" novalidate>
+                        <div>
+                            <label for="pay-amount" class="label">Uang diterima (Rp)</label>
+                            <input id="pay-amount" name="amount_received" type="number" min="0" step="1" inputmode="numeric" required aria-describedby="error-amount_received" class="input money text-lg">
+                            <p id="error-amount_received" class="mt-1 text-sm text-danger"></p>
+                        </div>
+                        <div class="grid grid-cols-4 gap-2" role="group" aria-label="Nominal cepat">
+                            <button type="button" data-quick="pas" class="btn btn-quiet btn-sm px-1 text-xs">Uang pas</button>
+                            <button type="button" data-quick="20000" class="btn btn-quiet btn-sm px-1 text-xs">20rb</button>
+                            <button type="button" data-quick="50000" class="btn btn-quiet btn-sm px-1 text-xs">50rb</button>
+                            <button type="button" data-quick="100000" class="btn btn-quiet btn-sm px-1 text-xs">100rb</button>
+                        </div>
+                        <div class="flex items-baseline justify-between rounded-md border border-line bg-paper-2 px-4 py-3">
+                            <span class="text-sm font-semibold">Kembalian</span>
+                            <strong id="pay-change" class="money text-lg">Rp 0</strong>
+                        </div>
+                        <button id="pay-submit" type="submit" class="btn btn-accent w-full">Proses pembayaran</button>
+                        <p class="text-center text-xs leading-5 text-muted">Pembayaran tunai. Total akhir ditentukan server.</p>
+                    </form>
                 </div>
-                <div id="receipt-paper" class="mt-4 rounded-xl border border-latte-200 bg-white p-5 font-mono text-sm leading-6 text-ink"></div>
-                <div class="mt-4 flex gap-3">
-                    <button id="receipt-print" type="button" class="min-h-11 flex-1 rounded-lg bg-espresso-800 px-4 text-sm font-bold text-white transition hover:bg-espresso-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500">Cetak struk</button>
-                    <button id="receipt-next" type="button" class="min-h-11 flex-1 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">Pembayaran berikutnya</button>
+
+                <div id="receipt" class="hidden">
+                    <div class="notice notice-ok">
+                        <p class="font-semibold">Pembayaran tercatat</p>
+                        <p id="receipt-summary" class="mt-1 text-sm"></p>
+                    </div>
+                    <div class="receipt-wrap">
+                        <div id="receipt-paper" class="receipt" aria-label="Pratinjau struk"></div>
+                    </div>
+                    <div class="mt-3 grid gap-2 sm:grid-cols-2">
+                        <button id="receipt-print" type="button" class="btn btn-solid">Cetak struk</button>
+                        <button id="receipt-next" type="button" class="btn btn-quiet">Pembayaran berikutnya</button>
+                    </div>
                 </div>
             </div>
         </section>
     </div>
 </div>
 
-<style>
-    @media print {
-        body * { visibility: hidden; }
-        #receipt-paper, #receipt-paper * { visibility: visible; }
-        #receipt-paper { position: absolute; inset: 0 auto auto 0; width: 80mm; border: 0; }
-    }
-</style>
 @endsection

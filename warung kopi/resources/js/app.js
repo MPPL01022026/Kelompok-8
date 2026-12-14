@@ -9,8 +9,11 @@ const app = document.getElementById('menu-app');
 if (app) {
     const api = app.dataset.apiUrl.replace(/\/$/, '');
     const token = document.querySelector('meta[name="csrf-token"]').content;
-    const list = document.getElementById('menu-list');
+    const grid = document.getElementById('menu-grid');
     const form = document.getElementById('menu-form');
+    const modal = document.getElementById('menu-modal');
+    const openButton = document.getElementById('menu-open');
+    const closeButton = document.getElementById('menu-close');
     const notice = document.getElementById('menu-notice');
     const loading = document.getElementById('menu-loading');
     const empty = document.getElementById('menu-empty');
@@ -18,43 +21,72 @@ if (app) {
     const save = document.getElementById('menu-save');
     const cancel = document.getElementById('menu-cancel');
     const title = document.getElementById('form-title');
-    const fields = ['name', 'category_id', 'price'];
+    const imageInput = document.getElementById('menu-image');
+    const preview = document.getElementById('menu-preview');
+    const previewEmpty = document.getElementById('menu-preview-empty');
+    const fields = ['name', 'category_id', 'price', 'image'];
+    // Hanya admin yang boleh menambah, mengubah, dan menghapus menu.
+    const canManage = app.dataset.canManage === '1';
+    const rupiah = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 });
     let editingId = null;
     let busy = false;
     let menus = [];
+    let previewUrl = null;
 
     function showNotice(message, error = false) {
         notice.textContent = message;
-        notice.className = error
-            ? 'rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-900'
-            : 'rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-900';
+        notice.className = error ? 'notice notice-error' : 'notice notice-ok';
         notice.setAttribute('role', error ? 'alert' : 'status');
+    }
+
+    function releasePreview() {
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+            previewUrl = null;
+        }
+    }
+
+    function setPreview(src) {
+        if (src) {
+            preview.src = src;
+            preview.classList.remove('hidden');
+            previewEmpty.classList.add('hidden');
+        } else {
+            preview.removeAttribute('src');
+            preview.classList.add('hidden');
+            previewEmpty.classList.remove('hidden');
+        }
+    }
+
+    function clearPreview() {
+        releasePreview();
+        setPreview(null);
     }
 
     function clearErrors() {
         fields.forEach((field) => {
             document.getElementById(`error-${field}`).textContent = '';
-            form.elements[field].removeAttribute('aria-invalid');
+            form.elements[field]?.removeAttribute('aria-invalid');
         });
     }
 
     function resetForm() {
         form.reset();
         clearErrors();
+        clearPreview();
         editingId = null;
         title.textContent = 'Tambah menu';
         save.textContent = 'Simpan menu';
-        cancel.classList.add('hidden');
     }
 
     async function request(url, options = {}) {
+        const headers = { Accept: 'application/json', 'X-CSRF-TOKEN': token, ...options.headers };
+        // Formulir bergambar dikirim sebagai FormData, biar browser yang mengatur batasnya.
+        if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
+
         let response;
         try {
-            response = await fetch(url, {
-                credentials: 'same-origin',
-                ...options,
-                headers: { 'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, ...options.headers },
-            });
+            response = await fetch(url, { credentials: 'same-origin', ...options, headers });
         } catch {
             throw new Error('Tidak dapat menghubungi server. Periksa koneksi lalu coba lagi.');
         }
@@ -72,9 +104,10 @@ if (app) {
 
     function setBusy(value) {
         busy = value;
-        save.disabled = value || form.elements.category_id.options.length <= 1;
-        cancel.disabled = value;
-        list.querySelectorAll('button').forEach((button) => { button.disabled = value; });
+        // Tombol simpan dan batal hanya ada di modal admin.
+        if (save) save.disabled = value || form.elements.category_id.options.length <= 1;
+        if (cancel) cancel.disabled = value;
+        grid.querySelectorAll('button').forEach((button) => { button.disabled = value; });
     }
 
     function actionButton(label, style, handler) {
@@ -86,79 +119,127 @@ if (app) {
         return button;
     }
 
-    function renderMenus() {
-        list.replaceChildren();
-        empty.classList.toggle('hidden', menus.length !== 0);
-        count.textContent = `${menus.length} menu`;
-        menus.forEach((menu) => {
-            const item = document.createElement('li');
-            item.className = 'flex flex-wrap items-center justify-between gap-4 px-5 py-4';
-            const info = document.createElement('div');
-            info.className = 'min-w-0 max-w-full break-words';
-            const name = document.createElement('h3');
-            name.className = 'font-semibold';
-            name.textContent = menu.name;
-            const detail = document.createElement('p');
-            detail.className = 'mt-1 text-sm text-cocoa';
-            detail.textContent = `${menu.category_name} · ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 2 }).format(Number(menu.price))}`;
-            const badge = document.createElement('span');
-            badge.className = menu.is_available
-                ? 'mt-2 inline-block text-xs font-semibold text-emerald-700'
-                : 'mt-2 inline-block rounded-full bg-red-100 px-2.5 py-1 text-xs font-bold text-red-800';
-            badge.textContent = menu.is_available ? 'Tersedia' : 'Habis';
-            info.append(name, detail, badge);
-            const actions = document.createElement('div');
-            actions.className = 'flex gap-2';
-            const buttonStyle = 'min-h-9 rounded-md px-3 text-sm font-medium text-cocoa transition hover:bg-cream hover:text-espresso-800 focus-visible:outline-2 focus-visible:outline-caramel-500 disabled:opacity-50';
-            const edit = actionButton('Ubah', buttonStyle, () => {
-                if (busy) return;
-                editingId = menu.id;
-                clearErrors();
-                form.elements.name.value = menu.name;
-                form.elements.category_id.value = String(menu.category_id);
-                form.elements.price.value = menu.price;
-                title.textContent = 'Ubah menu';
-                save.textContent = 'Simpan perubahan';
-                cancel.classList.remove('hidden');
-                form.elements.name.focus();
-            });
+    function openModal(menu = null) {
+        resetForm();
+        if (menu) {
+            editingId = menu.id;
+            form.elements.name.value = menu.name;
+            form.elements.category_id.value = String(menu.category_id);
+            form.elements.price.value = menu.price;
+            title.textContent = 'Ubah menu';
+            save.textContent = 'Simpan perubahan';
+            if (menu.image_url) setPreview(menu.image_url);
+        }
+        modal.showModal();
+        form.elements.name.focus();
+    }
+
+    function placeholderMedia() {
+        const wrap = document.createElement('div');
+        wrap.className = 'menu-photo-empty';
+        wrap.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8Z"/><path d="M17 9h2a2 2 0 0 1 0 4h-2M6 4v1M10 3v2M14 4v1"/></svg><span>Tanpa gambar</span>';
+        return wrap;
+    }
+
+    function renderCard(menu) {
+        const card = document.createElement('article');
+        card.className = menu.is_available ? 'menu-card' : 'menu-card is-off';
+        card.setAttribute('role', 'listitem');
+
+        const media = document.createElement('div');
+        media.className = 'menu-media';
+        if (menu.image_url) {
+            const img = document.createElement('img');
+            img.className = 'menu-photo';
+            img.src = menu.image_url;
+            img.alt = `Gambar ${menu.name}`;
+            img.loading = 'lazy';
+            media.append(img);
+        } else {
+            media.append(placeholderMedia());
+        }
+
+        const body = document.createElement('div');
+        body.className = 'menu-card-body';
+
+        const name = document.createElement('h3');
+        name.className = 'menu-card-name';
+        name.textContent = menu.name;
+
+        const meta = document.createElement('p');
+        meta.className = 'menu-card-meta';
+        const price = document.createElement('span');
+        price.className = 'menu-card-price money';
+        price.textContent = rupiah.format(Number(menu.price));
+        const badge = document.createElement('span');
+        badge.className = menu.is_available ? 'tag tag-ok' : 'tag tag-plain';
+        badge.textContent = menu.is_available ? 'Tersedia' : 'Habis';
+        meta.append(price, badge);
+
+        const category = document.createElement('p');
+        category.className = 'text-xs text-muted';
+        category.textContent = menu.category_name;
+
+        const actions = document.createElement('div');
+        actions.className = 'menu-card-actions';
+        const buttonStyle = 'btn btn-quiet btn-sm';
+
+        const toggle = actionButton(menu.is_available ? 'Tandai habis' : 'Tandai tersedia', buttonStyle, async () => {
+            if (busy) return;
+            setBusy(true);
+            try {
+                const result = await request(`${api}/${encodeURIComponent(menu.id)}/availability`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ is_available: !menu.is_available }),
+                });
+                showNotice(result.message || 'Menu berhasil diperbarui.');
+                await loadMenus();
+            } catch (error) { showNotice(error.message || 'Tidak dapat menghubungi server.', true); }
+            finally { setBusy(false); }
+        });
+        toggle.setAttribute('aria-label', `${menu.is_available ? 'Tandai habis' : 'Tandai tersedia'} ${menu.name}`);
+
+        actions.append(toggle);
+
+        if (canManage) {
+            const edit = actionButton('Ubah', buttonStyle, () => { if (!busy) openModal(menu); });
             edit.setAttribute('aria-label', `Ubah ${menu.name}`);
-            const remove = actionButton('Hapus', buttonStyle + ' text-red-700/70 hover:bg-red-50 hover:text-red-700', async () => {
+            actions.append(edit);
+        }
+
+        if (canManage) {
+            const remove = actionButton('Hapus', 'btn btn-danger btn-sm', async () => {
                 if (busy) return;
                 if (!await confirmDialog({
                     title: 'Hapus menu?',
-                    message: `Menu “${menu.name}” akan dihapus dan disembunyikan dari daftar.`,
+                    message: `Menu "${menu.name}" akan dihapus dan gambarnya ikut dihapus.`,
                     confirmLabel: 'Ya, hapus',
                     danger: true,
                 })) return;
                 setBusy(true);
                 try {
                     const result = await request(`${api}/${encodeURIComponent(menu.id)}`, { method: 'DELETE' });
-                    if (editingId === menu.id) resetForm();
+                    if (editingId === menu.id) { modal.close(); resetForm(); }
                     showNotice(result.message || 'Menu berhasil dihapus.');
                     await loadMenus();
                 } catch (error) { showNotice(error.message || 'Tidak dapat menghubungi server.', true); }
                 finally { setBusy(false); }
             });
             remove.setAttribute('aria-label', `Hapus ${menu.name}`);
-            const toggle = actionButton(menu.is_available ? 'Tandai habis' : 'Tandai tersedia', buttonStyle, async () => {
-                if (busy) return;
-                setBusy(true);
-                try {
-                    const result = await request(`${api}/${encodeURIComponent(menu.id)}`, {
-                        method: 'PUT',
-                        body: JSON.stringify({ name: menu.name, category_id: menu.category_id, price: menu.price, is_available: !menu.is_available }),
-                    });
-                    showNotice(result.message || 'Menu berhasil diperbarui.');
-                    await loadMenus();
-                } catch (error) { showNotice(error.message || 'Tidak dapat menghubungi server.', true); }
-                finally { setBusy(false); }
-            });
-            toggle.setAttribute('aria-label', `${menu.is_available ? 'Tandai habis' : 'Tandai tersedia'} ${menu.name}`);
-            actions.append(toggle, edit, remove);
-            item.append(info, actions);
-            list.append(item);
-        });
+            actions.append(remove);
+        }
+
+        body.append(name, meta, category, actions);
+        card.append(media, body);
+        return card;
+    }
+
+    function renderMenus() {
+        grid.replaceChildren();
+        empty.classList.toggle('hidden', menus.length !== 0);
+        const habis = menus.filter((menu) => !menu.is_available).length;
+        count.textContent = menus.length === 0 ? '0 menu' : `${menus.length} menu${habis ? `, ${habis} habis` : ''}`;
+        menus.forEach((menu) => grid.append(renderCard(menu)));
     }
 
     async function loadMenus() {
@@ -171,41 +252,61 @@ if (app) {
             renderMenus();
         } catch (error) {
             count.textContent = 'Data belum tersedia';
-            list.replaceChildren();
+            grid.replaceChildren();
             showNotice(error.message || 'Tidak dapat menghubungi server.', true);
         } finally { loading.classList.add('hidden'); }
     }
 
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        if (busy) return;
-        clearErrors();
-        const payload = Object.fromEntries(fields.map((field) => [field, form.elements[field].value.trim()]));
-        setBusy(true);
-        try {
-            const result = await request(editingId === null ? api : `${api}/${encodeURIComponent(editingId)}`, {
-                method: editingId === null ? 'POST' : 'PUT', body: JSON.stringify(payload),
-            });
-            resetForm();
-            showNotice(result.message || 'Menu berhasil disimpan.');
-            await loadMenus();
-        } catch (error) {
-            let firstInvalid = null;
-            fields.forEach((field) => {
-                if (error.errors?.[field]) {
-                    document.getElementById(`error-${field}`).textContent = error.errors[field].join(' ');
-                    form.elements[field].setAttribute('aria-invalid', 'true');
-                    firstInvalid ||= form.elements[field];
-                }
-            });
-            showNotice(error.message || 'Tidak dapat menghubungi server.', true);
-            firstInvalid?.focus();
-        } finally { setBusy(false); }
-    });
-    cancel.addEventListener('click', resetForm);
-    // Segarkan otomatis tiap 15 detik, kecuali saat sibuk atau tab tidak aktif.
+    // Modal hanya ada untuk admin; kasir cukup memakai tombol Tandai habis/tersedia.
+    if (openButton && modal && form && closeButton && cancel && imageInput) {
+        openButton.addEventListener('click', () => { if (!busy) openModal(); });
+        closeButton.addEventListener('click', () => modal.close());
+        cancel.addEventListener('click', () => modal.close());
+        modal.addEventListener('click', (event) => {
+            // Klik di luar kartu formulir menutup modal, sama seperti tombol Batal.
+            if (event.target === modal) modal.close();
+        });
+        modal.addEventListener('close', resetForm);
+
+        imageInput.addEventListener('change', () => {
+            const file = imageInput.files?.[0];
+            if (!file) { clearPreview(); return; }
+            releasePreview();
+            previewUrl = URL.createObjectURL(file);
+            setPreview(previewUrl);
+        });
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            if (busy) return;
+            clearErrors();
+            const body = new FormData(form);
+            // Method spoofing agar unggahan file tetap memakai jalur POST multipart.
+            if (editingId !== null) body.set('_method', 'PUT');
+            setBusy(true);
+            try {
+                const result = await request(editingId === null ? api : `${api}/${encodeURIComponent(editingId)}`, { method: 'POST', body });
+                modal.close();
+                showNotice(result.message || 'Menu berhasil disimpan.');
+                await loadMenus();
+            } catch (error) {
+                let firstInvalid = null;
+                fields.forEach((field) => {
+                    if (error.errors?.[field]) {
+                        document.getElementById(`error-${field}`).textContent = error.errors[field].join(' ');
+                        form.elements[field]?.setAttribute('aria-invalid', 'true');
+                        firstInvalid ||= form.elements[field];
+                    }
+                });
+                showNotice(error.message || 'Tidak dapat menghubungi server.', true);
+                firstInvalid?.focus();
+            } finally { setBusy(false); }
+        });
+    }
+
+    // Segarkan otomatis tiap 15 detik, kecuali saat sibuk, modal terbuka, atau tab tidak aktif.
     setInterval(() => {
-        if (!busy && !document.hidden) loadMenus();
+        if (!busy && !modal?.open && !document.hidden) loadMenus();
     }, 15000);
     loadMenus();
 }

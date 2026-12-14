@@ -3,67 +3,123 @@
 @section('title', 'Buat pesanan · MR. COFFEE')
 
 @section('content')
-<div id="order-app" data-create-url="{{ route('orders.create') }}" data-store-url="{{ route('orders.store') }}" class="space-y-8">
-    <div>
-        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Buat pesanan</h1>
-        <p class="mt-2 max-w-2xl text-cocoa">Catat pesanan pelanggan, pilih menu dan jumlah, lalu simpan.</p>
-    </div>
-    <noscript><p role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-red-900">Aktifkan JavaScript untuk mencatat pesanan.</p></noscript>
-    <div id="order-notice" role="status" aria-live="polite" class="hidden rounded-lg border p-4 text-sm"></div>
-    <section id="order-success" role="status" aria-live="polite" aria-labelledby="success-title" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-emerald-950">
-        <h2 id="success-title" class="text-xl font-bold text-espresso-800">Pesanan berhasil dicatat</h2>
-        <p id="success-detail" class="mt-2 break-words"></p>
+<div id="order-app" data-create-url="{{ route('orders.create') }}" data-store-url="{{ route('orders.store') }}" class="space-y-5">
+    <header class="page-head">
+        <div>
+            <h1>Buat pesanan</h1>
+            <p class="lead">Klik gambar menu untuk menambah item, atur jumlah, lalu simpan. Harga diambil dari daftar menu.</p>
+        </div>
+    </header>
+
+    <noscript><p role="alert" class="notice notice-error">Aktifkan JavaScript untuk mencatat pesanan.</p></noscript>
+    <div id="order-notice" role="status" aria-live="polite" class="hidden notice"></div>
+
+    <section id="order-success" role="status" aria-live="polite" aria-labelledby="success-title" class="hidden notice notice-ok">
+        <h2 id="success-title" class="text-[15px] font-semibold">Pesanan tersimpan</h2>
+        <p id="success-detail" class="money mt-1 break-words text-sm"></p>
     </section>
+
     <form id="order-form" method="POST" action="{{ route('orders.store') }}" novalidate>
         @csrf
-        <fieldset id="order-fields" disabled class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <section aria-labelledby="items-title" class="min-w-0 rounded-2xl border border-latte-200 bg-paper shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
-                <div class="border-b border-latte-200 px-5 py-5"><h2 id="items-title" class="text-xl font-bold text-espresso-800">Item pesanan</h2></div>
-                <div class="space-y-4 p-5">
-                    <p id="order-loading" class="text-cocoa">Memuat menu dan meja…</p>
-                    <p id="order-empty-menus" class="hidden text-cocoa">Belum ada menu tersedia. Tambahkan menu terlebih dahulu di halaman Kelola menu.</p>
-                    <p id="error-items" class="text-sm text-red-700" aria-live="polite"></p>
-                    <div id="order-items" class="space-y-2"></div>
-                    <button id="add-item" type="button" class="min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500 disabled:opacity-50">+ Tambah item</button>
+        <fieldset id="order-fields" disabled class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <div class="space-y-5">
+                <section aria-labelledby="picker-title" class="sheet">
+                    <div class="sheet-head">
+                        <h2 id="picker-title">Pilih menu</h2>
+                        <label for="menu-search" class="sr-only">Cari menu</label>
+                        <input id="menu-search" type="search" placeholder="Cari menu" autocomplete="off" class="input !min-h-9 w-full max-w-[190px] !text-[13px]">
+                    </div>
+                    <div class="sheet-body">
+                        <p id="order-loading" class="text-sm text-muted">Memuat menu dan meja...</p>
+                        <p id="order-empty-menus" class="hidden rounded-md border border-line bg-paper-2 p-4 text-sm leading-6 text-muted">
+                            Belum ada menu tersedia. Tambahkan menu di halaman Kelola menu.
+                        </p>
+                        <p id="menu-picker-empty" class="hidden py-4 text-center text-sm text-muted">Tidak ada menu yang cocok. Coba kata lain.</p>
+                        <div id="menu-picker" class="menu-picker" role="group" aria-label="Pilih menu untuk pesanan"></div>
+                    </div>
+                </section>
+
+                <section aria-labelledby="items-title" class="sheet">
+                    <div class="sheet-head">
+                        <h2 id="items-title">Item pesanan</h2>
+                        <span id="cart-count" class="text-xs text-muted">Belum ada item</span>
+                    </div>
+                    <div class="sheet-body">
+                        <p id="error-items" class="mb-2 text-sm text-danger" aria-live="polite"></p>
+                        <p id="cart-empty" class="rounded-md border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
+                            Klik menu di atas untuk menambah item.
+                        </p>
+                        <ul id="order-items" class="cart-list" aria-label="Item pesanan"></ul>
+                    </div>
+                </section>
+            </div>
+
+            <section aria-labelledby="details-title" class="sheet lg:sticky lg:top-5">
+                <div class="sheet-head">
+                    <h2 id="details-title">Nota pesanan</h2>
                 </div>
-            </section>
-            <section aria-labelledby="details-title" class="rounded-2xl border border-latte-200 bg-paper p-5 shadow-[0_2px_4px_rgba(75,46,36,0.04)]">
-                <h2 id="details-title" class="text-xl font-bold text-espresso-800">Detail pesanan</h2>
-                <div class="mt-5 space-y-4">
-                    <div><label for="order-type" class="block text-sm font-semibold">Jenis pesanan</label><select id="order-type" name="order_type" aria-describedby="error-order_type" class="mt-2 min-h-11 w-full rounded-lg border border-latte-300 bg-paper px-3 text-base text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500"><option value="dine_in">Makan di tempat</option><option value="take_away">Bawa pulang</option></select><p id="error-order_type" class="mt-1 text-sm text-red-700"></p></div>
-                    <div id="table-field"><label for="order-table" class="block text-sm font-semibold">Nomor meja</label><select id="order-table" name="dining_table_id" aria-describedby="error-dining_table_id table-help" class="mt-2 min-h-11 w-full rounded-lg border border-latte-300 bg-paper px-3 text-base text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500"><option value="" selected disabled>Pilih meja</option></select><p id="table-help" class="mt-1 text-sm text-cocoa">Wajib dipilih untuk makan di tempat.</p><p id="error-dining_table_id" class="mt-1 text-sm text-red-700"></p></div>
-                    <div><label for="order-notes" class="block text-sm font-semibold">Catatan <span class="font-normal text-cocoa">(opsional)</span></label><textarea id="order-notes" name="notes" rows="3" maxlength="255" aria-describedby="error-notes" class="mt-2 w-full rounded-lg border border-latte-300 bg-paper px-3 py-2 text-base text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500"></textarea><p id="error-notes" class="mt-1 text-sm text-red-700"></p></div>
-                    <div class="border-t border-latte-200 pt-4"><div class="flex items-baseline justify-between gap-4"><span class="font-semibold">Perkiraan total</span><strong id="order-total" class="text-lg">Rp 0</strong></div></div>
-                    <button id="order-submit" type="submit" class="min-h-12 w-full rounded-lg bg-espresso-800 px-5 text-sm font-bold text-white transition hover:bg-espresso-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caramel-500 disabled:cursor-not-allowed disabled:opacity-50">Simpan pesanan</button>
+                <div class="space-y-4 sheet-body">
+                    <div>
+                        <label for="order-type" class="label">Jenis pesanan</label>
+                        <select id="order-type" name="order_type" aria-describedby="error-order_type" class="input">
+                            <option value="dine_in">Makan di tempat</option>
+                            <option value="take_away">Bawa pulang</option>
+                        </select>
+                        <p id="error-order_type" class="mt-1 text-sm text-danger"></p>
+                    </div>
+                    <div id="table-field">
+                        <label for="order-table" class="label">Nomor meja</label>
+                        <select id="order-table" name="dining_table_id" aria-describedby="error-dining_table_id table-help" class="input">
+                            <option value="" selected disabled>Pilih meja</option>
+                        </select>
+                        <p id="table-help" class="mt-1 text-xs leading-5 text-muted">Wajib dipilih untuk makan di tempat.</p>
+                        <p id="error-dining_table_id" class="mt-1 text-sm text-danger"></p>
+                    </div>
+                    <div>
+                        <label for="order-notes" class="label">Catatan <span class="font-normal text-muted">(opsional)</span></label>
+                        <textarea id="order-notes" name="notes" rows="2" maxlength="255" aria-describedby="error-notes" class="input"></textarea>
+                        <p id="error-notes" class="mt-1 text-sm text-danger"></p>
+                    </div>
+                    <div class="tear flex items-baseline justify-between gap-4 pt-4">
+                        <span class="text-sm font-semibold">Total</span>
+                        <strong id="order-total" class="money text-xl">Rp 0</strong>
+                    </div>
+                    <button id="order-submit" type="submit" class="btn btn-accent w-full">Simpan pesanan</button>
                 </div>
             </section>
         </fieldset>
     </form>
-    <button id="order-retry-load" type="button" class="hidden min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">Muat ulang data</button>
-    <button id="order-new" type="button" class="hidden min-h-11 rounded-lg border border-latte-300 bg-paper px-4 text-sm font-semibold text-espresso-800 transition hover:bg-cream focus-visible:outline-2 focus-visible:outline-caramel-500">Buat pesanan baru</button>
+
+    <div class="flex flex-wrap gap-2">
+        <button id="order-retry-load" type="button" class="btn btn-quiet hidden">Muat ulang data</button>
+        <button id="order-new" type="button" class="btn btn-quiet hidden">Buat pesanan baru</button>
+    </div>
+
     <template id="order-item-template">
-        <div class="order-item rounded-xl border border-latte-200 bg-cream/60 px-3 py-2.5">
-            <div class="flex flex-wrap items-end gap-2">
-                <span class="item-heading pb-2.5 text-xs font-bold text-cocoa"></span>
-                <div class="min-w-40 flex-1">
-                    <label class="menu-label sr-only">Menu</label>
-                    <select class="item-menu min-h-10 w-full rounded-lg border border-latte-300 bg-paper px-2.5 text-sm text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500"><option value="">Pilih menu</option></select>
-                </div>
-                <div class="w-20">
-                    <label class="quantity-label sr-only">Jumlah</label>
-                    <input type="number" min="1" max="65535" step="1" inputmode="numeric" value="1" aria-label="Jumlah" class="item-quantity min-h-10 w-full rounded-lg border border-latte-300 bg-paper px-2.5 text-sm text-ink transition focus:border-caramel-500 focus-visible:outline-2 focus-visible:outline-caramel-500">
-                </div>
-                <span class="item-subtotal w-24 pb-2 text-right text-sm font-bold text-espresso-800">Rp 0</span>
-                <button type="button" class="item-remove grid h-10 w-10 shrink-0 place-items-center rounded-lg text-red-700 transition hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-400" aria-label="Hapus item">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg>
-                </button>
+        <li class="cart-row">
+            <div class="cart-thumb">
+                <img class="cart-photo hidden" alt="">
+                <span class="cart-initial" aria-hidden="true"></span>
             </div>
-            <div class="mt-1 flex flex-wrap gap-x-4 text-xs text-cocoa">
-                <span class="item-price">Harga satuan: belum dipilih</span>
-                <span class="item-menu-error text-red-700"></span>
-                <span class="item-quantity-error text-red-700"></span>
+            <div class="cart-main">
+                <span class="cart-name"></span>
+                <span class="item-price text-xs text-muted"></span>
+                <input type="hidden" class="item-menu">
             </div>
-        </div>
+            <div class="qty-stepper">
+                <button type="button" class="qty-down" aria-label="Kurangi jumlah">−</button>
+                <input type="number" min="1" max="65535" step="1" inputmode="numeric" value="1" aria-label="Jumlah" class="item-quantity input money">
+                <button type="button" class="qty-up" aria-label="Tambah jumlah">+</button>
+            </div>
+            <span class="item-subtotal money"></span>
+            <button type="button" class="item-remove btn btn-quiet btn-sm !min-h-11 !px-0 text-danger" aria-label="Hapus item">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2m-8 0 1 13h8l1-13"/></svg>
+            </button>
+            <p class="cart-errors">
+                <span class="item-menu-error text-danger"></span>
+                <span class="item-quantity-error text-danger"></span>
+            </p>
+        </li>
     </template>
 </div>
 @endsection

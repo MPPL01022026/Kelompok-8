@@ -11,6 +11,12 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
-        $this->call(UserSeeder::class);
+        // Satu perintah migrate --seed sudah cukup untuk mencoba aplikasi:
+        // akun demo, kategori dan menu contoh, lalu sepuluh meja.
+        $this->call([
+            UserSeeder::class,
+            MenuSeeder::class,
+            DiningTableSeeder::class,
+        ]);
     }
 }

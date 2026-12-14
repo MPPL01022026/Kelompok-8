@@ -10,7 +10,7 @@ async function ambil(url) {
 
 function tampilkanGalat(notice, pesan) {
     notice.textContent = pesan;
-    notice.className = 'rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900';
+    notice.className = 'notice notice-error';
 }
 
 const historyApp = document.getElementById('history-app');
@@ -28,7 +28,7 @@ if (historyApp) {
         loading.classList.remove('hidden');
         empty.classList.add('hidden');
         list.replaceChildren();
-        count.textContent = 'Memuat…';
+        count.textContent = 'Memuat...';
         const params = new URLSearchParams();
         if (dari.value) params.set('dari', dari.value);
         if (sampai.value) params.set('sampai', sampai.value);
@@ -39,25 +39,35 @@ if (historyApp) {
             empty.classList.toggle('hidden', data.length > 0);
             data.forEach((order) => {
                 const item = document.createElement('li');
-                item.className = 'px-5 py-4';
+                item.className = 'px-4 py-3.5 sm:px-5';
+
                 const atas = document.createElement('div');
-                atas.className = 'flex flex-wrap items-center gap-x-4 gap-y-1';
+                atas.className = 'flex flex-wrap items-baseline gap-x-4 gap-y-1';
+
                 const nomor = document.createElement('span');
-                nomor.className = 'font-semibold';
+                nomor.className = 'money text-sm font-medium';
                 nomor.textContent = order.order_number;
-                const meta = document.createElement('span');
-                meta.className = 'text-sm text-cocoa';
-                const waktu = order.payment?.paid_at
+
+                const waktu = document.createElement('span');
+                waktu.className = 'text-xs text-muted';
+                waktu.textContent = order.payment?.paid_at
                     ? new Date(order.payment.paid_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })
-                    : '';
-                meta.textContent = [waktu, order.dining_table ? `Meja ${order.dining_table.number}` : 'Bawa pulang', order.payment?.method].filter(Boolean).join(' · ');
+                    : 'tanpa waktu bayar';
+
+                const meta = document.createElement('span');
+                meta.className = 'text-xs text-muted';
+                meta.textContent = [order.dining_table ? `Meja ${order.dining_table.number}` : 'Bawa pulang', order.payment?.method === 'tunai' ? 'Tunai' : order.payment?.method].filter(Boolean).join(', ');
+
                 const total = document.createElement('span');
-                total.className = 'ml-auto font-bold text-espresso-800';
+                total.className = 'money ml-auto text-sm font-semibold';
                 total.textContent = rupiah.format(Number(order.payment?.total_amount ?? order.total_amount));
-                atas.append(nomor, meta, total);
+
+                atas.append(nomor, waktu, meta, total);
+
                 const rincian = document.createElement('p');
-                rincian.className = 'mt-1 text-sm text-cocoa';
-                rincian.textContent = (order.items || []).map((i) => `${i.menu?.name ?? 'Menu'} × ${i.quantity}`).join(', ');
+                rincian.className = 'mt-1 text-xs leading-5 text-muted';
+                rincian.textContent = (order.items || []).map((i) => `${i.menu?.name ?? 'Menu'} x ${i.quantity}`).join(', ');
+
                 item.append(atas, rincian);
                 list.append(item);
             });
@@ -84,9 +94,16 @@ if (salesApp) {
     const tanggal = document.getElementById('sales-tanggal');
     const loading = document.getElementById('sales-loading');
     const notice = document.getElementById('sales-notice');
+    const ekspor = document.getElementById('sales-export');
     tanggal.value = new Date().toLocaleDateString('en-CA');
 
+    // Tombol ekspor selalu mengikuti tanggal yang sedang dipilih.
+    function siapkanEkspor() {
+        ekspor.href = `${salesApp.dataset.exportUrl}?tanggal=${encodeURIComponent(tanggal.value)}`;
+    }
+
     async function muat() {
+        siapkanEkspor();
         loading.classList.remove('hidden');
         try {
             const result = await ambil(`${api}?tanggal=${encodeURIComponent(tanggal.value)}`);
@@ -102,15 +119,15 @@ if (salesApp) {
             document.getElementById('sales-terlaris-empty').classList.toggle('hidden', terlaris.length > 0);
             terlaris.forEach((menu, index) => {
                 const item = document.createElement('li');
-                item.className = 'flex items-center gap-4 px-5 py-4';
+                item.className = 'flex items-center gap-4 px-4 py-3 sm:px-5';
                 const peringkat = document.createElement('span');
-                peringkat.className = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-caramel-100 text-sm font-bold text-espresso-800';
-                peringkat.textContent = String(index + 1);
+                peringkat.className = 'money grid h-8 w-8 shrink-0 place-items-center rounded-md bg-paper-2 text-[13px] font-semibold text-muted';
+                peringkat.textContent = String(index + 1).padStart(2, '0');
                 const nama = document.createElement('span');
-                nama.className = 'flex-1 font-semibold';
+                nama.className = 'min-w-0 flex-1 truncate text-sm font-medium';
                 nama.textContent = menu.nama;
                 const jumlah = document.createElement('span');
-                jumlah.className = 'text-sm text-cocoa';
+                jumlah.className = 'money text-sm text-muted';
                 jumlah.textContent = `${menu.jumlah} terjual`;
                 item.append(peringkat, nama, jumlah);
                 list.append(item);
@@ -123,5 +140,7 @@ if (salesApp) {
     }
 
     document.getElementById('sales-filter').addEventListener('click', muat);
+    tanggal.addEventListener('change', siapkanEkspor);
+    siapkanEkspor();
     muat();
 }

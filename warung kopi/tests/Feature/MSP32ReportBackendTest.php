@@ -16,6 +16,8 @@ final class MSP32ReportBackendTest extends TestCase
 {
     private User $kasir;
 
+    private User $admin;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -24,6 +26,7 @@ final class MSP32ReportBackendTest extends TestCase
         Artisan::call('migrate', ['--database' => 'sqlite', '--force' => true]);
         $this->withoutVite();
         $this->kasir = User::factory()->create(['role' => 'kasir', 'is_active' => true]);
+        $this->admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
     }
 
     private function buatTransaksiLunas(string $nomor, int $jumlah, string $dibayarPada): Order
@@ -102,7 +105,7 @@ final class MSP32ReportBackendTest extends TestCase
         $this->buatTransaksiLunas('ORD-2', 2, '2026-12-12 11:00:00');
         $this->buatTransaksiLunas('ORD-3', 5, '2026-12-11 11:00:00');
 
-        $this->actingAs($this->kasir)->getJson('/internal-api/sales?tanggal=2026-12-12')
+        $this->actingAs($this->admin)->getJson('/internal-api/sales?tanggal=2026-12-12')
             ->assertOk()
             ->assertJsonPath('data.tanggal', '2026-12-12')
             ->assertJsonPath('data.total_transaksi', 2)
@@ -115,5 +118,13 @@ final class MSP32ReportBackendTest extends TestCase
     {
         $this->getJson('/internal-api/history')->assertUnauthorized();
         $this->getJson('/internal-api/sales')->assertUnauthorized();
+    }
+
+    public function test_kasir_boleh_riwayat_tetapi_tidak_boleh_laporan(): void
+    {
+        $this->actingAs($this->kasir)->getJson('/internal-api/history')->assertOk();
+        $this->actingAs($this->kasir)->getJson('/internal-api/sales')->assertForbidden();
+        $this->actingAs($this->kasir)->get('/laporan')->assertForbidden();
+        $this->actingAs($this->kasir)->get('/riwayat')->assertOk();
     }
 }
