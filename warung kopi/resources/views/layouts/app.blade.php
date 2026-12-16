@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2214%22 fill=%22%2316181C%22/><rect x=%2228%22 y=%2230%22 width=%2244%22 height=%2240%22 rx=%226%22 fill=%22%23A83A12%22/></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2214%22 fill=%22%23202624%22/><rect x=%2228%22 y=%2230%22 width=%2244%22 height=%2240%22 rx=%226%22 fill=%22%23D9A441%22/></svg>">
     <title>@yield('title', 'MR. COFFEE')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -69,7 +69,7 @@
     </aside>
 
     <div class="work">
-        <main class="page">
+        <main class="page @yield('page-class')">
             @yield('content')
         </main>
     </div>

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Riwayat transaksi · MR. COFFEE')
+@section('page-class', 'page--list')
 
 @section('content')
 <div id="history-app" data-api-url="{{ route('reports.history') }}" class="space-y-5">

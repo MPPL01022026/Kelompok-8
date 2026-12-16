@@ -12,7 +12,7 @@ export function confirmDialog({ title = 'Konfirmasi', message = '', confirmLabel
         panel.setAttribute('aria-modal', 'true');
         panel.setAttribute('aria-labelledby', 'confirm-dialog-title');
         panel.setAttribute('aria-describedby', 'confirm-dialog-message');
-        panel.className = 'w-full max-w-md border border-ink bg-paper p-6 shadow-[6px_6px_0_rgba(20,38,63,0.18)] transition-transform duration-150';
+        panel.className = 'w-full max-w-md border border-ink bg-paper p-6 shadow-[6px_6px_0_rgba(32,38,36,0.16)] transition-transform duration-150';
 
         const judul = document.createElement('h2');
         judul.id = 'confirm-dialog-title';

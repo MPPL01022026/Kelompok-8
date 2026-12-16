@@ -26,8 +26,6 @@ if (historyApp) {
 
     async function muat() {
         loading.classList.remove('hidden');
-        empty.classList.add('hidden');
-        list.replaceChildren();
         count.textContent = 'Memuat...';
         const params = new URLSearchParams();
         if (dari.value) params.set('dari', dari.value);
@@ -37,6 +35,7 @@ if (historyApp) {
             const data = Array.isArray(result.data) ? result.data : [];
             count.textContent = `${data.length} transaksi lunas`;
             empty.classList.toggle('hidden', data.length > 0);
+            list.replaceChildren();
             data.forEach((order) => {
                 const item = document.createElement('li');
                 item.className = 'px-4 py-3.5 sm:px-5';

@@ -1,5 +1,3 @@
-import { confirmDialog } from './confirm-dialog';
-
 const app = document.getElementById('order-app');
 
 if (app) {
@@ -14,17 +12,18 @@ if (app) {
     const cartCount = document.getElementById('cart-count');
     const notice = document.getElementById('order-notice');
     const submit = document.getElementById('order-submit');
-    const newOrder = document.getElementById('order-new');
     const retryLoad = document.getElementById('order-retry-load');
     const type = document.getElementById('order-type');
     const table = document.getElementById('order-table');
     const total = document.getElementById('order-total');
     const success = document.getElementById('order-success');
+    const successDetail = document.getElementById('success-detail');
+    const successDismiss = document.getElementById('success-dismiss');
     const token = document.querySelector('meta[name="csrf-token"]').content;
     let menus = [];
+    let tables = [];
     let nextId = 0;
     let sending = false;
-    let uncertain = false;
 
     function showNotice(message, error = false) {
         notice.textContent = message;
@@ -77,6 +76,25 @@ if (app) {
         return menus.find((entry) => String(entry.id) === row.querySelector('.item-menu').value);
     }
 
+    function quantityFor(menuId) {
+        const row = [...items.children].find((entry) => entry.dataset.menuId === String(menuId));
+        if (!row) return 0;
+        const value = row.querySelector('.item-quantity').value;
+        return /^\d+$/.test(value) ? Number(value) : 0;
+    }
+
+    function updatePickerMarks() {
+        picker.querySelectorAll('.menu-pick').forEach((button) => {
+            const qty = quantityFor(button.dataset.id);
+            const badge = button.querySelector('.menu-pick-qty');
+            if (badge) {
+                badge.textContent = qty > 0 ? String(qty) : '';
+                badge.classList.toggle('hidden', qty === 0);
+            }
+            button.classList.toggle('is-selected', qty > 0);
+        });
+    }
+
     function calculate() {
         let sum = 0n;
         let complete = true;
@@ -96,6 +114,7 @@ if (app) {
         total.textContent = complete ? rupiah(sum) : '-';
         cartEmpty.classList.toggle('hidden', items.children.length !== 0);
         cartCount.textContent = items.children.length === 0 ? 'Belum ada item' : `${items.children.length} menu, ${jumlah} item`;
+        updatePickerMarks();
     }
 
     function renumber() {
@@ -192,11 +211,16 @@ if (app) {
             price.textContent = rupiah(priceInCents(menu.price) ?? 0n);
             body.append(name, price);
 
-            button.append(media, body);
+            const badge = document.createElement('span');
+            badge.className = 'menu-pick-qty hidden';
+            badge.setAttribute('aria-hidden', 'true');
+
+            button.append(media, body, badge);
             button.addEventListener('click', () => addItem(menu));
             picker.append(button);
         });
         pickerEmpty.classList.toggle('hidden', shown !== 0 || menus.length === 0);
+        updatePickerMarks();
     }
 
     function clearErrors() {
@@ -237,6 +261,26 @@ if (app) {
         first?.focus();
     }
 
+    function renderTables(selectedId = '') {
+        const placeholderMeja = new Option('Pilih meja', '');
+        placeholderMeja.disabled = true;
+        placeholderMeja.selected = true;
+        table.replaceChildren(placeholderMeja);
+        // Meja terisi tetap tampil supaya kasir tahu keadaannya, tetapi tidak bisa dipilih.
+        tables.forEach((entry) => {
+            const option = new Option(`Meja ${entry.number}${entry.is_occupied ? ' · Terisi' : ''}`, String(entry.id));
+            option.disabled = Boolean(entry.is_occupied);
+            if (!entry.is_occupied && String(entry.id) === String(selectedId)) option.selected = true;
+            table.add(option);
+        });
+        const mejaBebas = tables.filter((entry) => !entry.is_occupied).length;
+        document.getElementById('table-help').textContent = tables.length === 0
+            ? 'Belum ada meja aktif. Tambahkan meja terlebih dahulu untuk pesanan makan di tempat.'
+            : mejaBebas === 0
+                ? 'Semua meja sedang terisi. Selesaikan pembayaran atau batalkan pesanan untuk membebaskan meja.'
+                : 'Wajib dipilih untuk makan di tempat. Meja bertanda Terisi tidak bisa dipilih.';
+    }
+
     async function loadData() {
         fields.disabled = true;
         retryLoad.classList.add('hidden');
@@ -245,23 +289,9 @@ if (app) {
             const result = await request(app.dataset.createUrl);
             if (!Array.isArray(result.data?.menus) || !Array.isArray(result.data?.dining_tables)) throw new Error('Data menu atau meja tidak dapat dibaca.');
             menus = result.data.menus;
+            tables = result.data.dining_tables;
             search.value = '';
-            const placeholderMeja = new Option('Pilih meja', '');
-            placeholderMeja.disabled = true;
-            placeholderMeja.selected = true;
-            table.replaceChildren(placeholderMeja);
-            // Meja terisi tetap tampil supaya kasir tahu keadaannya, tetapi tidak bisa dipilih.
-            result.data.dining_tables.forEach((entry) => {
-                const option = new Option(`Meja ${entry.number}${entry.is_occupied ? ' · Terisi' : ''}`, String(entry.id));
-                option.disabled = Boolean(entry.is_occupied);
-                table.add(option);
-            });
-            const mejaBebas = result.data.dining_tables.filter((entry) => !entry.is_occupied).length;
-            document.getElementById('table-help').textContent = result.data.dining_tables.length === 0
-                ? 'Belum ada meja aktif. Tambahkan meja terlebih dahulu untuk pesanan makan di tempat.'
-                : mejaBebas === 0
-                    ? 'Semua meja sedang terisi. Selesaikan pembayaran atau batalkan pesanan untuk membebaskan meja.'
-                    : 'Wajib dipilih untuk makan di tempat. Meja bertanda Terisi tidak bisa dipilih.';
+            renderTables();
             document.getElementById('order-empty-menus').classList.toggle('hidden', menus.length !== 0);
             items.replaceChildren();
             renderPicker();
@@ -274,6 +304,40 @@ if (app) {
         } finally { document.getElementById('order-loading').classList.add('hidden'); }
     }
 
+    // Sinkronkan menu dan status meja sesudah pesanan tersimpan tanpa mengunci formulir.
+    async function syncDataAfterSave() {
+        try {
+            const result = await request(app.dataset.createUrl);
+            if (!Array.isArray(result.data?.menus) || !Array.isArray(result.data?.dining_tables)) return;
+            menus = result.data.menus;
+            tables = result.data.dining_tables;
+            renderTables(table.value);
+            document.getElementById('order-empty-menus').classList.toggle('hidden', menus.length !== 0);
+            renderPicker();
+            calculate();
+            submit.disabled = menus.length === 0;
+        } catch {
+            // Data lokal sudah menandai meja yang baru dipakai sebagai terisi.
+        }
+    }
+
+    function resetForNextOrder(occupiedTableId) {
+        items.replaceChildren();
+        type.value = 'dine_in';
+        document.getElementById('table-field').classList.remove('hidden');
+        form.elements.notes.value = '';
+        search.value = '';
+        clearErrors();
+        if (occupiedTableId !== null && occupiedTableId !== undefined) {
+            const used = tables.find((entry) => String(entry.id) === String(occupiedTableId));
+            if (used) used.is_occupied = true;
+        }
+        renderTables();
+        renderPicker();
+        calculate();
+        submit.disabled = menus.length === 0;
+    }
+
     search.addEventListener('input', renderPicker);
     type.addEventListener('change', () => {
         const takeaway = type.value === 'take_away';
@@ -281,26 +345,18 @@ if (app) {
         if (takeaway) table.value = '';
     });
     retryLoad.addEventListener('click', () => { notice.classList.add('hidden'); loadData(); });
-    newOrder.addEventListener('click', async () => {
-        if (uncertain && !await confirmDialog({
-            title: 'Buat pesanan baru?',
-            message: 'Pastikan pesanan sebelumnya belum tersimpan sebelum membuat pesanan baru.',
-            confirmLabel: 'Ya, lanjutkan',
-        })) return;
-        uncertain = false;
-        newOrder.classList.add('hidden');
+    successDismiss.addEventListener('click', () => {
         success.classList.add('hidden');
-        notice.classList.add('hidden');
-        form.reset();
-        document.getElementById('table-field').classList.remove('hidden');
-        clearErrors();
-        loadData();
+        app.classList.remove('has-success');
     });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         if (sending || fields.disabled || !menus.length) return;
         clearErrors();
         notice.classList.add('hidden');
+        success.classList.add('hidden');
+        app.classList.remove('has-success');
         const payload = {
             order_type: type.value,
             dining_table_id: type.value === 'take_away' ? null : (table.value || null),
@@ -309,6 +365,7 @@ if (app) {
         };
         sending = true;
         fields.disabled = true;
+        submit.classList.add('is-loading');
         try {
             const result = await request(app.dataset.storeUrl, { method: 'POST', body: JSON.stringify(payload) });
             if (!result.data?.order_number || result.data.total_amount == null) {
@@ -317,21 +374,27 @@ if (app) {
                 throw error;
             }
             const amount = priceInCents(result.data.total_amount);
-            document.getElementById('success-detail').textContent = `Nomor ${result.data.order_number} · Status: ${result.data.status} · Total akhir: ${amount === null ? result.data.total_amount : rupiah(amount)}`;
+            successDetail.textContent = `Nomor ${result.data.order_number} tersimpan. Total akhir: ${amount === null ? result.data.total_amount : rupiah(amount)}.`;
+            // Langsung siap untuk pesanan berikutnya; kasir tidak perlu klik tambahan.
+            resetForNextOrder(result.data.dining_table_id);
+            fields.disabled = false;
             success.classList.remove('hidden');
-            success.scrollIntoView({ block: 'nearest' });
-            newOrder.classList.remove('hidden');
+            app.classList.add('has-success');
+            syncDataAfterSave();
         } catch (error) {
+            // Item yang sudah dipilih tetap di keranjang agar kasir tidak mengulang dari nol.
+            fields.disabled = false;
             if (error.uncertain) {
-                uncertain = true;
-                showNotice('Hasil penyimpanan belum dapat dipastikan. Periksa daftar pesanan atau tanyakan kepada tim sebelum mengirim ulang agar tidak terjadi pesanan ganda.', true);
-                newOrder.classList.remove('hidden');
+                showNotice('Hasil penyimpanan belum dapat dipastikan. Periksa Daftar pesanan atau tanyakan kepada tim sebelum mengirim ulang agar tidak terjadi pesanan ganda.', true);
             } else {
-                fields.disabled = false;
                 showNotice(Object.keys(error.errors || {}).length ? 'Periksa kembali isian yang ditandai.' : (error.message || 'Pesanan tidak dapat disimpan. Periksa kembali isian.'), true);
                 displayErrors(error.errors || {});
             }
-        } finally { sending = false; }
+        } finally {
+            sending = false;
+            submit.classList.remove('is-loading');
+            submit.disabled = menus.length === 0;
+        }
     });
     loadData();
 }

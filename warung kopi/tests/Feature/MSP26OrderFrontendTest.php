@@ -38,6 +38,24 @@ final class MSP26OrderFrontendTest extends TestCase
             ->assertSee('Daftar pesanan')->assertSee('Keluar');
     }
 
+    public function test_order_page_uses_one_nota_panel_and_no_old_new_order_button(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'kasir', 'is_active' => true]));
+        $response = $this->get('/pesanan/buat');
+
+        $response->assertOk()
+            ->assertSee('Nota pesanan')
+            ->assertSee('order-panel-body', false)
+            ->assertSee('id="order-success"', false)
+            ->assertSee('Lihat daftar pesanan')
+            ->assertSee('Lanjut pesanan baru')
+            ->assertDontSee('id="order-new"', false)
+            ->assertDontSee('id="items-title"', false);
+
+        // Item terpilih hanya punya satu tempat tampil: panel Nota pesanan.
+        $this->assertSame(1, substr_count($response->getContent(), 'id="order-items"'));
+    }
+
     public function test_form_endpoints_provide_real_data_and_save_multiple_items_using_server_prices(): void
     {
         $category = Category::create(['name' => 'Kopi']);

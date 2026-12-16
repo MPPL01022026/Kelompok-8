@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Laporan penjualan · MR. COFFEE')
+@section('page-class', 'page--report')
 
 @section('content')
 <div id="sales-app" data-api-url="{{ route('reports.sales') }}" data-export-url="{{ route('reports.sales.export') }}" class="space-y-5">

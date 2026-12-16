@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Daftar pesanan · MR. COFFEE')
+@section('page-class', 'page--list')
 
 @section('content')
 <div id="order-list-app" data-api-url="{{ route('orders.index') }}" class="space-y-5">

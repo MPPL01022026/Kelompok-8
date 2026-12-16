@@ -13,9 +13,9 @@
  * Alasan tiap keputusan:
  * - Huruf sistem (Segoe UI dan sejenisnya): tidak ada unduhan font, tidak ada
  *   layar kosong saat jaringan lambat, dan sudah dikenal staf.
- * - Satu aksen bata #a83a12 hanya untuk aksi utama: mata langsung tahu tombol
- *   mana yang menyelesaikan pekerjaan.
- * - Panel putih di atas abu muda: baris data terbaca seperti daftar, bukan
+ * - Palet krem dan putih dengan sidebar hijau gelap. Oranye bakar #b84a12
+ *   hanya untuk aksi utama dan penanda penting; kunyit dan sage sangat hemat.
+ * - Panel putih di atas krem muda: baris data terbaca seperti daftar, bukan
  *   seperti kertas bermotif.
  * - Sudut 6px dan garis 1px: pemisah nyata tanpa bayangan, karena isi layar
  *   sudah padat.
@@ -25,26 +25,35 @@
     --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', Consolas, monospace;
     --font-display: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-    --color-ink: #16181c;
-    --color-ink-soft: #333a45;
+    --color-ink: #26241f;
+    --color-ink-soft: #4a463e;
     --color-paper: #ffffff;
-    --color-paper-2: #f1f2f4;
-    --color-line: #d6d9de;
-    --color-line-soft: #e6e8ec;
-    --color-muted: #565d68;
+    --color-paper-2: #f6f3ee;
+    --color-line: #e8e0d4;
+    --color-line-soft: #efe8dc;
+    --color-muted: #6b655a;
 
-    --color-accent: #a83a12;
-    --color-accent-soft: #fdf0e8;
+    --color-rail: #202624;
+    --color-rail-2: #2a322f;
+    --color-rail-line: #343c38;
+    --color-rail-text: #f3efe6;
+    --color-rail-muted: #b3b0a6;
+    --color-rail-label: #9aa096;
+
+    --color-accent: #b84a12;
+    --color-accent-deep: #9e3f0f;
+    --color-accent-soft: #fbf0e8;
 
     /* Nama lama dipertahankan agar kelas yang dibuat JavaScript tetap jalan. */
-    --color-turmeric: #a83a12;
-    --color-turmeric-deep: #8c2f0d;
-    --color-turmeric-soft: #fdf0e8;
+    --color-turmeric: #d9a441;
+    --color-turmeric-deep: #7a5716;
+    --color-turmeric-soft: #f8efdc;
 
-    --color-ok: #0f6b46;
-    --color-ok-soft: #e7f3ec;
-    --color-danger: #9e2118;
-    --color-danger-soft: #fbeceb;
+    --color-ok: #5f7161;
+    --color-ok-deep: #3b4f3e;
+    --color-ok-soft: #e7eee7;
+    --color-danger: #a63327;
+    --color-danger-soft: #f9e7e4;
 }
 
 @layer base {
@@ -100,8 +109,12 @@
         gap: 18px;
         height: 100vh;
         padding: 18px 12px 14px;
-        background: var(--color-paper);
-        border-right: 1px solid var(--color-line);
+        background: var(--color-rail);
+        border-right: 1px solid var(--color-rail-line);
+    }
+
+    .rail :focus-visible {
+        outline-color: var(--color-turmeric);
     }
 
     .rail-brand {
@@ -120,10 +133,15 @@
         width: 34px;
         height: 34px;
         border-radius: 6px;
-        background: var(--color-ink);
-        color: var(--color-paper);
+        background: var(--color-rail);
+        color: var(--color-rail-text);
         font-size: 13px;
         font-weight: 700;
+    }
+
+    .rail .brand-mark {
+        background: var(--color-rail-text);
+        color: var(--color-rail);
     }
 
     .brand-name {
@@ -140,6 +158,14 @@
         color: var(--color-muted);
     }
 
+    .rail .brand-name {
+        color: var(--color-rail-text);
+    }
+
+    .rail .brand-sub {
+        color: var(--color-rail-muted);
+    }
+
     .rail-nav {
         display: flex;
         flex-direction: column;
@@ -151,7 +177,7 @@
         margin: 14px 8px 4px;
         font-size: 11.5px;
         font-weight: 600;
-        color: var(--color-muted);
+        color: var(--color-rail-label);
     }
 
     .navlink {
@@ -161,20 +187,20 @@
         min-height: 38px;
         padding: 8px 10px;
         border-radius: 6px;
-        color: var(--color-ink-soft);
+        color: #c9c5ba;
         font-size: 14px;
         font-weight: 500;
         text-decoration: none;
     }
 
     .navlink:hover {
-        background: var(--color-paper-2);
-        color: var(--color-ink);
+        background: var(--color-rail-2);
+        color: var(--color-rail-text);
     }
 
     .navlink[aria-current='page'] {
-        background: var(--color-ink);
-        color: #fff;
+        background: #f1ece1;
+        color: var(--color-rail);
         font-weight: 600;
     }
 
@@ -184,7 +210,7 @@
         gap: 8px;
         margin-top: auto;
         padding-top: 14px;
-        border-top: 1px solid var(--color-line-soft);
+        border-top: 1px solid var(--color-rail-line);
     }
 
     .account-name {
@@ -192,13 +218,25 @@
         padding-inline: 2px;
         font-size: 13px;
         font-weight: 600;
+        color: var(--color-rail-text);
     }
 
     .account-role {
         display: block;
         padding-inline: 2px;
         font-size: 12px;
-        color: var(--color-muted);
+        color: var(--color-rail-muted);
+    }
+
+    .rail .btn-quiet {
+        border-color: var(--color-rail-line);
+        background: transparent;
+        color: var(--color-rail-text);
+    }
+
+    .rail .btn-quiet:hover {
+        border-color: #55605b;
+        background: var(--color-rail-2);
     }
 
     .work {
@@ -207,9 +245,31 @@
 
     .page {
         width: 100%;
-        max-width: 1040px;
+        max-width: 1400px;
         margin-inline: auto;
-        padding: 28px 28px 64px;
+        padding: 28px clamp(18px, 2.2vw, 40px) 64px;
+    }
+
+    /* Lebar maksimum per jenis halaman: ikut karakter isi, tetap dibatasi di layar sangat lebar. */
+    .page--dashboard {
+        max-width: 1560px;
+    }
+
+    .page--order {
+        max-width: 1600px;
+    }
+
+    .page--list,
+    .page--report {
+        max-width: 1320px;
+    }
+
+    .page--payment {
+        max-width: 1400px;
+    }
+
+    .page--menu {
+        max-width: 1440px;
     }
 
     .page-head {
@@ -280,6 +340,10 @@
         border-top: 1px solid var(--color-line-soft);
     }
 
+    .ledger > li[aria-busy='true'] {
+        background: var(--color-paper-2);
+    }
+
     /* Status: titik warna plus kata, tanpa bingkai. */
     .tag {
         display: inline-flex;
@@ -293,23 +357,23 @@
     }
 
     .tag-wait {
-        background: var(--color-accent-soft);
+        background: var(--color-turmeric-soft);
         color: var(--color-turmeric-deep);
     }
 
     .tag-ok {
         background: var(--color-ok-soft);
-        color: var(--color-ok);
+        color: var(--color-ok-deep);
     }
 
     .tag-danger {
         background: var(--color-danger-soft);
-        color: var(--color-danger);
+        color: #8e281f;
     }
 
     .tag-plain {
         background: var(--color-paper-2);
-        color: var(--color-muted);
+        color: var(--color-ink-soft);
     }
 
     /* Kotak nomor meja: penanda cepat saat mata menyapu daftar. */
@@ -371,15 +435,34 @@
         cursor: not-allowed;
     }
 
+    .btn.is-loading {
+        pointer-events: none;
+    }
+
+    .btn.is-loading:disabled {
+        opacity: 0.72;
+    }
+
+    .btn.is-loading::before {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        content: '';
+        animation: btn-spin 0.7s linear infinite;
+    }
+
     .btn-solid {
-        background: var(--color-ink);
-        border-color: var(--color-ink);
-        color: #fff;
+        background: var(--color-rail);
+        border-color: var(--color-rail);
+        color: var(--color-rail-text);
     }
 
     .btn-solid:hover {
-        background: var(--color-ink-soft);
-        border-color: var(--color-ink-soft);
+        background: var(--color-rail-2);
+        border-color: var(--color-rail-2);
     }
 
     .btn-accent {
@@ -389,8 +472,8 @@
     }
 
     .btn-accent:hover {
-        background: var(--color-turmeric-deep);
-        border-color: var(--color-turmeric-deep);
+        background: var(--color-accent-deep);
+        border-color: var(--color-accent-deep);
     }
 
     .btn-quiet {
@@ -400,11 +483,11 @@
 
     .btn-quiet:hover {
         border-color: var(--color-ink-soft);
-        background: var(--color-paper);
+        background: var(--color-paper-2);
     }
 
     .btn-danger {
-        border-color: #e2c0bc;
+        border-color: #e3bdb7;
         background: var(--color-paper);
         color: var(--color-danger);
     }
@@ -433,7 +516,7 @@
 
     .input:focus {
         border-color: var(--color-ink);
-        box-shadow: 0 0 0 3px rgba(22, 24, 28, 0.12);
+        box-shadow: 0 0 0 3px rgba(38, 36, 31, 0.12);
         outline: none;
     }
 
@@ -453,15 +536,15 @@
     }
 
     .notice-error {
-        border-color: #e2c0bc;
+        border-color: #e3bdb7;
         background: var(--color-danger-soft);
-        color: #7d1a13;
+        color: #7e271f;
     }
 
     .notice-ok {
-        border-color: #b4d3c2;
+        border-color: #b9c9ba;
         background: var(--color-ok-soft);
-        color: #0d5a3b;
+        color: #2f4432;
     }
 
     .stat-row {
@@ -496,9 +579,9 @@
     }
 
     .filter-btn[aria-pressed='true'] {
-        border-color: var(--color-ink);
-        background: var(--color-ink);
-        color: #fff;
+        border-color: var(--color-rail);
+        background: var(--color-rail);
+        color: var(--color-rail-text);
         font-weight: 600;
     }
 
@@ -557,6 +640,12 @@
     @media (min-width: 640px) {
         .menu-grid {
             grid-template-columns: repeat(auto-fill, minmax(186px, 1fr));
+        }
+    }
+
+    @media (min-width: 1280px) {
+        .menu-grid {
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
         }
     }
 
@@ -663,7 +752,7 @@
     }
 
     .modal::backdrop {
-        background: rgb(22 24 28 / 45%);
+        background: rgb(32 38 36 / 45%);
     }
 
     .modal-card {
@@ -767,16 +856,23 @@
         }
     }
 
+    @media (min-width: 1280px) {
+        .menu-picker {
+            grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
+        }
+    }
+
     /* Di laptop pemilih menu menggulir sendiri agar nota pesanan tetap terlihat.
        Di ponsel halaman yang menggulir, supaya tidak ada gulir bersarang. */
     @media (min-width: 1024px) {
         .menu-picker {
-            max-height: 460px;
+            max-height: clamp(300px, calc(100dvh - 16rem), 640px);
             overflow-y: auto;
         }
     }
 
     .menu-pick {
+        position: relative;
         display: flex;
         flex-direction: column;
         padding: 0;
@@ -793,6 +889,33 @@
 
     .menu-pick:active {
         background: var(--color-paper-2);
+    }
+
+    .menu-pick.is-selected {
+        border-color: var(--color-accent);
+        box-shadow: inset 0 0 0 1px var(--color-accent);
+    }
+
+    .menu-pick-qty {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        display: grid;
+        place-items: center;
+        min-width: 26px;
+        height: 26px;
+        padding: 0 7px;
+        border-radius: 999px;
+        background: var(--color-accent);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1;
+        box-shadow: 0 0 0 2px var(--color-paper);
+    }
+
+    .menu-pick-qty.hidden {
+        display: none;
     }
 
     .menu-pick-photo {
@@ -833,6 +956,95 @@
         color: var(--color-muted);
     }
 
+    /* Buat pesanan: grid menu di kiri, Nota pesanan tetap terlihat di kanan. */
+    .order-layout {
+        display: grid;
+        gap: 20px;
+        align-items: start;
+        min-width: 0;
+    }
+
+    @media (min-width: 1024px) {
+        .order-layout {
+            grid-template-columns: minmax(0, 1fr) 360px;
+        }
+
+        .order-panel {
+            /* Sisa tinggi layar dikurangi kepala halaman dan jarak sticky. */
+            max-height: calc(100dvh - 9.5rem);
+        }
+
+        #order-app.has-success .order-panel {
+            /* Banner sukses ikut terlihat tanpa mendorong tombol simpan keluar layar. */
+            max-height: calc(100dvh - 14.5rem);
+        }
+    }
+
+    .order-panel {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .order-panel-body {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        min-height: 0;
+    }
+
+    .order-items-scroll {
+        /* Di ponsel daftar item dibatasi agar total dan tombol simpan tidak terkubur. */
+        max-height: 34vh;
+        padding: 10px 12px;
+        overflow-y: auto;
+        border-bottom: 1px solid var(--color-line-soft);
+    }
+
+    @media (min-width: 1280px) {
+        .order-layout {
+            grid-template-columns: minmax(0, 1fr) 390px;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .order-items-scroll {
+            flex: 1 1 auto;
+            min-height: 68px;
+            max-height: none;
+        }
+    }
+
+    /* Pembayaran: daftar dan rincian sama-sama lega di layar lebar. */
+    .payment-layout {
+        display: grid;
+        align-items: start;
+        gap: 20px;
+    }
+
+    @media (min-width: 1024px) {
+        .payment-layout {
+            grid-template-columns: minmax(0, 1fr) 360px;
+        }
+    }
+
+    @media (min-width: 1280px) {
+        .payment-layout {
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+        }
+    }
+
+    .order-panel-fields {
+        display: flex;
+        flex: none;
+        flex-direction: column;
+        gap: 9px;
+        padding: 12px;
+    }
+
+    .order-panel-fields .label {
+        margin-bottom: 4px;
+    }
+
     /* Daftar item pesanan yang sudah dipilih. */
     .cart-list {
         display: flex;
@@ -850,18 +1062,11 @@
         grid-template-areas:
             'thumb main remove'
             'qty qty sub';
-        gap: 6px 10px;
+        gap: 6px 8px;
         align-items: center;
-        padding: 9px 10px;
+        padding: 7px 8px;
         border: 1px solid var(--color-line-soft);
         border-radius: 6px;
-    }
-
-    @media (min-width: 640px) {
-        .cart-row {
-            grid-template-columns: 44px minmax(0, 1fr) 116px 82px 36px;
-            grid-template-areas: 'thumb main qty sub remove';
-        }
     }
 
     .cart-thumb {
@@ -980,6 +1185,374 @@
         background: var(--color-accent-soft);
         box-shadow: inset 3px 0 0 var(--color-accent);
     }
+
+    /* Garis kunyit tipis di atas card pendapatan; aksen yang sangat hemat. */
+    .sheet-accent-top {
+        border-top: 3px solid var(--color-turmeric);
+    }
+
+    /* Grafik tren pendapatan di Dashboard: tinggi tetap, teks HTML agar tidak ikut membesar. */
+    .trend-summary {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 18px;
+        align-items: center;
+    }
+
+    @media (min-width: 640px) {
+        .trend-summary {
+            grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+        }
+    }
+
+    .trend-change {
+        display: inline-flex;
+        align-items: center;
+        justify-self: start;
+        gap: 6px;
+        max-width: 100%;
+        min-height: 30px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.25;
+    }
+
+    .trend-up {
+        background: var(--color-ok-soft);
+        color: var(--color-ok-deep);
+    }
+
+    .trend-down {
+        background: var(--color-danger-soft);
+        color: var(--color-danger);
+    }
+
+    .trend-flat {
+        background: var(--color-paper-2);
+        color: var(--color-ink-soft);
+    }
+
+    .trend-arrow {
+        flex: none;
+        font-size: 10px;
+        line-height: 1;
+    }
+
+    .trend-chart-wrap {
+        padding: 12px 2px 0;
+        overflow: hidden;
+    }
+
+    .trend-chart {
+        --plot-h: 176px;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 10px;
+        align-items: start;
+    }
+
+    .trend-axis {
+        position: relative;
+        height: var(--plot-h);
+        min-width: 74px;
+    }
+
+    .trend-tick {
+        position: absolute;
+        right: 0;
+        font-size: 11px;
+        line-height: 1;
+        color: var(--color-muted);
+        white-space: nowrap;
+        transform: translateY(50%);
+    }
+
+    .trend-main {
+        min-width: 0;
+    }
+
+    .trend-plot {
+        position: relative;
+        height: var(--plot-h);
+    }
+
+    .trend-grid {
+        position: absolute;
+        right: 0;
+        left: 0;
+        border-top: 1px solid var(--color-line-soft);
+    }
+
+    .trend-grid.is-base {
+        border-top-color: #d8cfc2;
+    }
+
+    .trend-bars {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        height: 100%;
+    }
+
+    .trend-slot {
+        position: relative;
+        height: 100%;
+    }
+
+    .trend-bar {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        display: block;
+        width: clamp(20px, 22%, 40px);
+        min-height: 2px;
+        border-radius: 3px 3px 0 0;
+        transform: translateX(-50%);
+    }
+
+    .trend-bar.is-today {
+        background: var(--color-accent);
+    }
+
+    .trend-bar.is-top {
+        background: var(--color-rail);
+    }
+
+    .trend-bar.is-plain {
+        background: #94a39a;
+    }
+
+    .trend-value {
+        position: absolute;
+        left: 50%;
+        z-index: 2;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--color-ink-soft);
+        white-space: nowrap;
+        transform: translateX(-50%);
+    }
+
+    .trend-value.is-today {
+        color: var(--color-accent-deep);
+        font-weight: 700;
+    }
+
+    .trend-value.is-top {
+        color: var(--color-ink);
+    }
+
+    .trend-value.is-left {
+        transform: translateX(-100%);
+    }
+
+    .trend-value.is-right {
+        transform: translateX(0);
+    }
+
+    .trend-line-svg {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        pointer-events: none;
+    }
+
+    .trend-line-path {
+        fill: none;
+        stroke: var(--color-turmeric);
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .trend-line-dots {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        pointer-events: none;
+    }
+
+    .trend-line-slot {
+        position: relative;
+        height: 100%;
+    }
+
+    .trend-line-dot {
+        position: absolute;
+        left: 50%;
+        box-sizing: border-box;
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid var(--color-paper);
+        border-radius: 50%;
+        background: var(--color-turmeric);
+        transform: translate(-50%, 50%);
+    }
+
+    .trend-line-dot.is-today {
+        width: 10px;
+        height: 10px;
+        border-width: 2px;
+        background: var(--color-accent);
+    }
+
+    .trend-zero {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #bdb3a2;
+        transform: translate(-50%, 50%);
+    }
+
+    .trend-zero.is-today {
+        background: var(--color-accent);
+    }
+
+    .trend-labels {
+        display: grid;
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+        margin-top: 8px;
+    }
+
+    .trend-day {
+        min-width: 0;
+        text-align: center;
+    }
+
+    .trend-date {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        font-size: 11px;
+        line-height: 1.35;
+        color: var(--color-muted);
+        white-space: nowrap;
+    }
+
+    .trend-day.is-today .trend-date {
+        color: var(--color-accent-deep);
+        font-weight: 700;
+    }
+
+    .trend-today-tag {
+        display: block;
+        margin-top: 1px;
+        font-size: 10.5px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--color-accent-deep);
+        white-space: nowrap;
+    }
+
+    .trend-legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px 16px;
+        margin-top: 10px;
+        font-size: 11px;
+        line-height: 1.3;
+        color: var(--color-muted);
+    }
+
+    .trend-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .trend-legend-bar {
+        width: 7px;
+        height: 10px;
+        border-radius: 2px 2px 0 0;
+        background: var(--color-rail);
+    }
+
+    .trend-legend-line {
+        width: 18px;
+        border-top: 1.5px solid var(--color-turmeric);
+    }
+
+    .trend-legend-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--color-accent);
+    }
+
+    .trend-short {
+        display: none;
+    }
+
+    @media (max-width: 639px) {
+        .trend-chart {
+            --plot-h: 150px;
+            column-gap: 7px;
+        }
+
+        .trend-full {
+            display: none;
+        }
+
+        .trend-short {
+            display: inline;
+        }
+
+        .trend-axis {
+            min-width: 36px;
+        }
+
+        .trend-tick,
+        .trend-date {
+            font-size: 10px;
+        }
+
+        .trend-value {
+            font-size: 10px;
+        }
+
+        .trend-today-tag {
+            font-size: 9.5px;
+        }
+
+        .trend-legend {
+            gap: 5px 12px;
+            font-size: 10.5px;
+        }
+    }
+
+    .trend-empty {
+        padding: 22px 16px;
+        border: 1px dashed var(--color-line);
+        border-radius: 6px;
+        background: var(--color-paper-2);
+        text-align: center;
+    }
+}
+
+@keyframes btn-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn.is-loading::before {
+        animation-duration: 1.6s;
+    }
 }
 
 @media (max-width: 1023px) {
@@ -999,7 +1572,7 @@
         height: auto;
         padding: 10px 14px 0;
         border-right: 0;
-        border-bottom: 1px solid var(--color-line);
+        border-bottom: 1px solid var(--color-rail-line);
     }
 
     .rail-brand {

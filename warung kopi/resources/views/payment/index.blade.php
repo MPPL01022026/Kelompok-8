@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Pembayaran · MR. COFFEE')
+@section('page-class', 'page--payment')
 
 @section('content')
 <div id="payment-app" data-unpaid-url="{{ route('orders.unpaid') }}" class="space-y-5">
@@ -14,7 +15,7 @@
     <noscript><p role="alert" class="notice notice-error">Aktifkan JavaScript untuk memproses pembayaran.</p></noscript>
     <div id="payment-notice" role="status" aria-live="polite" class="hidden notice"></div>
 
-    <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+    <div class="payment-layout">
         <section aria-labelledby="unpaid-title" class="sheet">
             <div class="sheet-head">
                 <h2 id="unpaid-title">Pesanan belum dibayar</h2>

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Kelola menu · MR. COFFEE')
+@section('page-class', 'page--menu')
 
 @section('content')
 @php($bolehKelola = auth()->user()->role === 'admin')

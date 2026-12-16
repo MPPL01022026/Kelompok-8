@@ -22,6 +22,8 @@ if (app) {
     let orders = [];
     let selected = null;
     let busy = false;
+    let loadedOnce = false;
+    let loadSeq = 0;
 
     function showNotice(message, error = false) {
         notice.textContent = message;
@@ -60,70 +62,118 @@ if (app) {
     // Semua pesanan di halaman ini belum lunas, jadi badge-nya selalu sama.
     const badgeBelumDibayar = 'tag tag-plain';
 
-    function renderList() {
-        list.replaceChildren();
-        empty.classList.toggle('hidden', orders.length !== 0);
-        count.textContent = orders.length === 0 ? 'Tidak ada yang menunggu' : `${orders.length} pesanan menunggu pembayaran`;
-        orders.forEach((order) => {
-            const item = document.createElement('li');
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-paper-2 sm:px-5'
-                + (selected?.id === order.id ? ' bg-accent-soft' : '');
-            button.setAttribute('aria-label', `Bayar pesanan ${order.order_number}`);
+    function buildOrderRow(order) {
+        const item = document.createElement('li');
+        item.dataset.orderId = String(order.id);
+        item.dataset.signature = JSON.stringify(order);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-paper-2 sm:px-5';
+        button.setAttribute('aria-label', `Bayar pesanan ${order.order_number}`);
 
-            const meja = document.createElement('span');
-            meja.className = 'table-chip';
-            meja.innerHTML = `<span>Meja</span><strong>${order.dining_table?.number ?? '-'}</strong>`;
+        const meja = document.createElement('span');
+        meja.className = 'table-chip';
+        meja.innerHTML = `<span>Meja</span><strong>${order.dining_table?.number ?? '-'}</strong>`;
 
-            const info = document.createElement('div');
-            info.className = 'min-w-0 flex-1';
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
 
-            const baris1 = document.createElement('div');
-            baris1.className = 'flex items-baseline justify-between gap-3';
-            const nomor = document.createElement('span');
-            nomor.className = 'money min-w-0 truncate text-sm font-semibold';
-            nomor.textContent = order.order_number;
-            const total = document.createElement('span');
-            total.className = 'money shrink-0 text-sm font-semibold';
-            total.textContent = rupiah.format(Number(order.total_amount));
-            baris1.append(nomor, total);
+        const baris1 = document.createElement('div');
+        baris1.className = 'flex items-baseline justify-between gap-3';
+        const nomor = document.createElement('span');
+        nomor.className = 'money min-w-0 truncate text-sm font-semibold';
+        nomor.textContent = order.order_number;
+        const total = document.createElement('span');
+        total.className = 'money shrink-0 text-sm font-semibold';
+        total.textContent = rupiah.format(Number(order.total_amount));
+        baris1.append(nomor, total);
 
-            const baris2 = document.createElement('div');
-            baris2.className = 'mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1';
-            const badge = document.createElement('span');
-            badge.className = badgeBelumDibayar;
-            badge.textContent = 'Belum dibayar';
-            const waktu = order.ordered_at ? new Date(order.ordered_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-            const meta = document.createElement('span');
-            meta.className = 'text-xs text-muted';
-            meta.textContent = `${order.items_count} item, ${order.order_type === 'take_away' ? 'Bawa pulang' : 'Makan di tempat'}, ${waktu}`;
-            baris2.append(badge, meta);
+        const baris2 = document.createElement('div');
+        baris2.className = 'mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1';
+        const badge = document.createElement('span');
+        badge.className = badgeBelumDibayar;
+        badge.textContent = 'Belum dibayar';
+        const waktu = order.ordered_at ? new Date(order.ordered_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+        const meta = document.createElement('span');
+        meta.className = 'text-xs text-muted';
+        meta.textContent = `${order.items_count} item, ${order.order_type === 'take_away' ? 'Bawa pulang' : 'Makan di tempat'}, ${waktu}`;
+        baris2.append(badge, meta);
 
-            info.append(baris1, baris2);
-            button.append(meja, info);
-            button.addEventListener('click', () => selectOrder(order.id));
-            item.append(button);
-            list.append(item);
+        info.append(baris1, baris2);
+        button.append(meja, info);
+        button.addEventListener('click', () => selectOrder(order.id));
+        item.append(button);
+        return item;
+    }
+
+    function applySelectionHighlight() {
+        [...list.children].forEach((row) => {
+            const button = row.querySelector('button');
+            if (button) button.classList.toggle('bg-accent-soft', selected?.id === Number(row.dataset.orderId));
         });
     }
 
-    async function loadUnpaid() {
-        loading.classList.remove('hidden');
-        empty.classList.add('hidden');
-        list.replaceChildren();
-        count.textContent = 'Memuat...';
+    function updateSummary() {
+        const label = orders.length === 0 ? 'Tidak ada yang menunggu' : `${orders.length} pesanan menunggu pembayaran`;
+        if (count.textContent !== label) count.textContent = label;
+        empty.classList.toggle('hidden', orders.length !== 0);
+    }
+
+    // Samakan daftar dengan data server tanpa mengganti baris yang tidak berubah.
+    function reconcileList(incoming) {
+        orders = incoming;
+        const existing = new Map([...list.children].map((row) => [row.dataset.orderId, row]));
+        const desired = orders.map((order) => {
+            const id = String(order.id);
+            const signature = JSON.stringify(order);
+            let row = existing.get(id);
+            if (!row) {
+                row = buildOrderRow(order);
+            } else if (row.dataset.signature !== signature) {
+                const fresh = buildOrderRow(order);
+                row.replaceWith(fresh);
+                row = fresh;
+            }
+            return row;
+        });
+        const ids = new Set(orders.map((order) => String(order.id)));
+        existing.forEach((row, id) => { if (!ids.has(id)) row.remove(); });
+
+        let cursor = list.firstElementChild;
+        for (const row of desired) {
+            if (row === cursor) {
+                cursor = cursor.nextElementSibling;
+                continue;
+            }
+            list.insertBefore(row, cursor);
+        }
+        updateSummary();
+        applySelectionHighlight();
+    }
+
+    async function loadUnpaid({ background = false } = {}) {
+        if (background && (busy || selected || document.hidden)) return;
+        const seq = ++loadSeq;
+        if (!loadedOnce && !background) {
+            loading.classList.remove('hidden');
+            empty.classList.add('hidden');
+        }
         try {
             const result = await request(unpaidUrl);
+            if (seq !== loadSeq) return;
+            if (background && (busy || selected)) return;
             if (!Array.isArray(result.data)) throw new Error('Data pesanan tidak dapat dibaca. Coba muat ulang.');
-            orders = result.data;
-            renderList();
+            reconcileList(result.data);
+            loadedOnce = true;
         } catch (error) {
-            count.textContent = 'Data belum tersedia';
-            list.replaceChildren();
+            if (seq !== loadSeq) return;
+            if (!loadedOnce) {
+                count.textContent = 'Data belum tersedia';
+                empty.classList.add('hidden');
+            }
             showNotice(error.message || 'Tidak dapat menghubungi server.', true);
         } finally {
-            loading.classList.add('hidden');
+            if (seq === loadSeq && !background) loading.classList.add('hidden');
         }
     }
 
@@ -171,7 +221,7 @@ if (app) {
             document.getElementById('pay-total').textContent = rupiah.format(Number(selected.total_amount));
             amountInput.value = '';
             amountError.textContent = '';
-            renderList();
+            applySelectionHighlight();
             updateChange();
             // Di ponsel panel rincian ada di bawah daftar, jadi bawa kasir ke sana.
             if (window.matchMedia('(max-width: 1023px)').matches) {
@@ -259,6 +309,7 @@ if (app) {
         if (busy || !selected) return;
         amountError.textContent = '';
         busy = true;
+        submit.classList.add('is-loading');
         updateChange();
         try {
             const result = await request(`/internal-api/orders/${encodeURIComponent(selected.id)}/payment`, {
@@ -281,6 +332,7 @@ if (app) {
             await loadUnpaid();
         } finally {
             busy = false;
+            submit.classList.remove('is-loading');
             updateChange();
         }
     });
@@ -299,7 +351,7 @@ if (app) {
     // Segarkan otomatis tiap 15 detik, kecuali tab tidak aktif atau
     // kasir sedang mengisi pembayaran pesanan terpilih.
     setInterval(() => {
-        if (!document.hidden && !selected) loadUnpaid();
+        if (!document.hidden && !selected && !busy) loadUnpaid({ background: true });
     }, 15000);
     document.getElementById('receipt-print').addEventListener('click', () => window.print());
     document.getElementById('receipt-next').addEventListener('click', () => {
